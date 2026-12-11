@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- Vibraciones torsionales · versión 3.42 · 2026-12-04 -->
+<!-- Vibraciones torsionales · versión 3.43 · 2026-12-11 -->
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="3.42">
+<meta name="version" content="3.43">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vibraciones torsionales</title>
 <meta name="theme-color" content="#0b6a86">
@@ -204,7 +204,7 @@ textarea{font:13px/1.45 var(--f-body);padding:6px 8px;border:1px solid var(--lin
   <div class="bar">
     <div class="brand">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="8" width="4" height="8" rx="1"/><rect x="18" y="5" width="4" height="14" rx="1"/><path d="M6 12c2-3 3 3 5 0s3 3 5 0 1.5 1.5 2 0"/></svg>
-      Vibraciones torsionales <span class="ver" title="Versión del programa">v3.42</span>
+      Vibraciones torsionales <span class="ver" title="Versión del programa">v3.43</span>
     </div>
     <input id="project" type="text" aria-label="Nombre del proyecto" placeholder="Nombre del proyecto">
     <div class="actions">
@@ -377,7 +377,7 @@ textarea{font:13px/1.45 var(--f-body);padding:6px 8px;border:1px solid var(--lin
 
 <script>
 'use strict';
-const APP_VERSION = '3.42', APP_NAME = 'Vibraciones torsionales';
+const APP_VERSION = '3.43', APP_NAME = 'Vibraciones torsionales';
 /* ====================== utilidades ====================== */
 const PI = Math.PI, D2R = PI / 180, STORE = 'tv-holzer-v1';
 const $ = (s, el = document) => el.querySelector(s);
@@ -2488,7 +2488,7 @@ function renderExc(){
     <div class="row edit" style="margin-bottom:10px"><label class="field" for="libSel">Biblioteca de motores<select id="libSel">${lib.map((x, k) => `<option value="${k}">${esc(x.name)}</option>`).join('')}</select></label><button type="button" id="libLoad">Cargar</button>
       <label class="field" for="libName">Guardar los armónicos actuales como<input type="text" id="libName" placeholder="Fabricante y modelo" style="min-width:16em;text-align:left;font-family:var(--f-body)"></label><button type="button" id="libSave">Guardar en la biblioteca</button>${libUser().length ? '<button type="button" id="libDel" class="rowbtn">Borrar el seleccionado</button>' : ''}</div>
     <p class="note">${pm ? 'Presión tangencial de cada orden: p_t = (a·pme + a₀)·cos νθ + (b·pme + b₀)·sin νθ, con a₀ y b₀ en Pa; par = p_t·(π·D²/4)·(s/2). La pme sigue la ley de carga (con ley de hélice, pme = pme nominal·(n/n nominal)²). ' : tqm ? `Par de cada orden por cilindro a carga nominal: ${e.phConv === 'sin' ? 'A·sin(νθ + φ)' : 'A·cos(νθ + φ)'}, con θ el ángulo de cigüeñal desde el PMS de encendido del cilindro. ${e.law !== 'const' ? 'Se escala con la ley de carga. ' : ''}` : 'Amplitudes a carga nominal, sin fase (todas las órdenes en fase en la síntesis). '}El desfase entre cilindros sale de los ángulos de encendido de la tabla de Holzer. |Σ|/z indica si la orden es mayor (≈ 1: todos los cilindros en fase).</p>
-    <div class="scroll"><table class="data edit"><thead><tr><th>Orden</th>${pm ? '<th>a<span class="u">—</span></th><th>a₀<span class="u">Pa</span></th><th>b<span class="u">—</span></th><th>b₀<span class="u">Pa</span></th><th>p_t nominal<span class="u">bar</span></th>' : tqm ? '<th>Amplitud<span class="u">N·m</span></th><th>Fase<span class="u">°</span></th>' : `<th>Amplitud<span class="u">${e.hUnit === 'kNm' ? 'kN·m' : 'bar'}</span></th>`}<th>T por cilindro<span class="u">kN·m</span></th><th>|Σ|/z</th><th></th></tr></thead><tbody>`;
+    <div class="scroll"><table class="data edit"><thead><tr><th>Orden</th>${pm ? '<th>a<span class="u">—</span></th><th>a₀<span class="u">Pa</span></th><th>b<span class="u">—</span></th><th>b₀<span class="u">Pa</span></th><th>p_t nominal<span class="u">MPa</span></th>' : tqm ? '<th>Amplitud<span class="u">N·m</span></th><th>Fase<span class="u">°</span></th>' : `<th>Amplitud<span class="u">${e.hUnit === 'kNm' ? 'kN·m' : 'bar'}</span></th>`}<th>T por cilindro<span class="u">kN·m</span></th><th>|Σ|/z</th><th></th></tr></thead><tbody>`;
     const inp = (i, k, lbl, x) => `<td><input type="text" inputmode="decimal" ${/^[ab][01]$/.test(k) ? 'class="coef"' : ''} id="h${i}-${k}" data-h="${i}" data-k="${k}" value="${esc(x[k])}" aria-label="${lbl}, fila ${i+1}"></td>`;
     e.harm.forEach((x, i) => {
       h += `<tr>${inp(i, 'o', 'Orden', x)}${pm ? inp(i, 'a1', 'a', x) + inp(i, 'a0', 'a0', x) + inp(i, 'b1', 'b', x) + inp(i, 'b0', 'b0', x) + `<td id="hP${i}"></td>` : tqm ? inp(i, 'tA', 'Amplitud', x) + inp(i, 'tP', 'Fase', x) : inp(i, 'v', 'Amplitud', x)}
@@ -2578,12 +2578,12 @@ const pmeAmp = (x, pme) => Math.hypot((num(x.a1) || 0) * pme + (num(x.a0) || 0),
 function renderExcAux(){
   const e = S.eng, E = parseEng();
   const Ar = PI * (E.bore / 1000) ** 2 / 4 * (E.stroke / 1000 / 2);
-  const po = $('#pmeOut'); if (po) po.textContent = isFinite(E.pme) ? fmt(E.pme / 1e5, 2) + ' bar' : '—';
+  const po = $('#pmeOut'); if (po) po.textContent = isFinite(E.pme) ? fmt(E.pme / 1e6, 3) + ' MPa (' + fmt(E.pme / 1e5, 2) + ' bar)' : '—';
   e.harm.forEach((x, i) => {
     const a = $('#hT' + i), b = $('#hF' + i); if (!a) return;
     const o = num(x.o), v = num(x.v), f = o > 0 ? cylFactor(o) : NaN;
     let T;
-    if (e.hUnit === 'pme'){ const pt = pmeAmp(x, E.pme); T = pt * Ar / 1e3; const c = $('#hP' + i); if (c) c.textContent = isFinite(pt) ? fmt(pt / 1e5, 3) : '—'; }
+    if (e.hUnit === 'pme'){ const pt = pmeAmp(x, E.pme); T = pt * Ar / 1e3; const c = $('#hP' + i); if (c) c.textContent = isFinite(pt) ? fmt(pt / 1e6, 4) : '—'; }
     else if (e.hUnit === 'tq') T = (num(x.tA) || 0) / 1e3;
     else T = e.hUnit === 'kNm' ? v : v * 1e5 * Ar / 1e3;
     a.textContent = isFinite(T) ? fmt(T, 3) : '—';
@@ -3310,9 +3310,9 @@ async function buildReport(opts = {}){
     if (E.diesel){
       const Ar = PI * (E.bore / 1000) ** 2 / 4 * (E.stroke / 1000 / 2), un = E.hUnit === 'kNm' ? 'kN·m' : 'bar';
       if (E.hUnit === 'pme'){
-        B.push({t:'p', text:`Armónicos de presión tangencial en función de la presión media efectiva: p_t = (a·pme + a₀)·cos νθ + (b·pme + b₀)·sin νθ. Potencia nominal ${fmtG(E.power)} kW; pme nominal ${fmt(E.pme / 1e5, 2)} bar${E.law !== 'const' ? ', variable según la ley de carga' : ''}.`});
-        T('Coeficientes de los armónicos del motor y valores a carga nominal.', ['Orden', 'a', 'a₀ (Pa)', 'b', 'b₀ (Pa)', 'p_t nominal (bar)', 'T por cilindro (kN·m)', '|Σ|/z'],
-          S.eng.harm.filter(x => num(x.o) > 0).map(x => { const pt = pmeAmp(x, E.pme); return [x.o, x.a1 || '0', x.a0 || '0', x.b1 || '0', x.b0 || '0', fmt(pt / 1e5, 3), fmt(pt * Ar / 1e3, 3), fmt(cylFactor(num(x.o)), 2)]; }), ['r','r','r','r','r','r','r','r']);
+        B.push({t:'p', text:`Armónicos de presión tangencial en función de la presión media efectiva: p_t = (a·pme + a₀)·cos νθ + (b·pme + b₀)·sin νθ. Potencia nominal ${fmtG(E.power)} kW; pme nominal ${fmt(E.pme / 1e6, 3)} MPa (${fmt(E.pme / 1e5, 2)} bar)${E.law !== 'const' ? ', variable según la ley de carga' : ''}.`});
+        T('Coeficientes de los armónicos del motor y valores a carga nominal.', ['Orden', 'a', 'a₀ (Pa)', 'b', 'b₀ (Pa)', 'p_t nominal (MPa)', 'T por cilindro (kN·m)', '|Σ|/z'],
+          S.eng.harm.filter(x => num(x.o) > 0).map(x => { const pt = pmeAmp(x, E.pme); return [x.o, x.a1 || '0', x.a0 || '0', x.b1 || '0', x.b0 || '0', fmt(pt / 1e6, 4), fmt(pt * Ar / 1e3, 3), fmt(cylFactor(num(x.o)), 2)]; }), ['r','r','r','r','r','r','r','r']);
       } else if (E.hUnit === 'tq'){
         B.push({t:'p', text:`Par de cada orden por cilindro a carga nominal, ${E.phConv === 'sin' ? 'A·sin(νθ + φ)' : 'A·cos(νθ + φ)'}${E.law !== 'const' ? ', escalado según la ley de carga' : ''}.`});
         T('Armónicos del par por cilindro a carga nominal.', ['Orden', 'Amplitud (N·m)', 'Fase (°)', '|Σ|/z'],
@@ -3630,9 +3630,9 @@ async function buildReportVK0(){
     B.push({t:'mass', rows, note:'* R – Relative, A – Absolute, ψ – Ratio of damping energy' + (archer ? ', Archer – propeller damping coefficient' : ''), cap:{k:'Table', n:TN(), text:'Reduced mass–elastic system'}}); }
   if (E.diesel){
     P('The system excitation is indicated via the engine tangential pressure at nominal power in normal firing and the engine torque relative to its nominal value:');
-    const hs = S.eng.harm.filter(x => num(x.o) > 0).map(x => [num(x.o), E.hUnit === 'pme' ? pmeAmp(x, E.pme) / 1e5 : E.hUnit === 'tq' ? num(x.tA) / 1e3 : num(x.v)]).filter(x => isFinite(x[1]));
+    const hs = S.eng.harm.filter(x => num(x.o) > 0).map(x => [num(x.o), E.hUnit === 'pme' ? pmeAmp(x, E.pme) / 1e6 : E.hUnit === 'tq' ? num(x.tA) / 1e3 : E.hUnit === 'bar' ? num(x.v) / 10 : num(x.v)]).filter(x => isFinite(x[1]));   // presiones en MPa
     const bar = E.hUnit === 'pme' || E.hUnit === 'bar', ymx = Math.max(...hs.map(x => x[1]), 1e-9), om = Math.max(...hs.map(x => x[0]));
-    const i1 = await png({x0:0, x1:om + 0.5, y0:0, y1:ymx * 1.1, h:300, xl:'Harmonic order', yl:bar ? 'Tangential pressure (bar)' : 'Torque per cylinder (kN·m)', series:hs.map(([o, v]) => ({c:'c1', w:6, pts:[[o, 0], [o, v]]})), legend:false, aria:'Tangential pressure',
+    const i1 = await png({x0:0, x1:om + 0.5, y0:0, y1:ymx * 1.1, h:300, xl:'Harmonic order', yl:bar ? 'T_gas (MPa)' : 'Torque per cylinder (kN·m)', series:hs.map(([o, v]) => ({c:'c1', w:6, pts:[[o, 0], [o, v]]})), legend:false, aria:'Tangential pressure',
       xticks:Array.from({length:Math.floor(om) + 1}, (_, i) => ({v:i, l:String(i)}))}, 12.6, 5.5);
     const lp = R.speeds.map(n => [n, lawF(n) * 100]);
     const i2 = await png({x0:E.nMin, x1:E.nMax, y0:0, y1:Math.max(...lp.map(p => p[1])) * 1.1, h:400, xl:velLabel(), yl:'Mean torque (% of nominal)', series:[{name:'T/Tn', c:'c2', w:2.2, pts:lp}], legend:false, aria:'Relative mean torque'}, 8.7, 6.8);
