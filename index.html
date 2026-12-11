@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- Vibraciones torsionales · versión 3.43 · 2026-12-11 -->
+<!-- Vibraciones torsionales · versión 3.44 · 2026-12-11 -->
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="3.43">
+<meta name="version" content="3.44">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vibraciones torsionales</title>
 <meta name="theme-color" content="#0b6a86">
@@ -204,7 +204,7 @@ textarea{font:13px/1.45 var(--f-body);padding:6px 8px;border:1px solid var(--lin
   <div class="bar">
     <div class="brand">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="8" width="4" height="8" rx="1"/><rect x="18" y="5" width="4" height="14" rx="1"/><path d="M6 12c2-3 3 3 5 0s3 3 5 0 1.5 1.5 2 0"/></svg>
-      Vibraciones torsionales <span class="ver" title="Versión del programa">v3.43</span>
+      Vibraciones torsionales <span class="ver" title="Versión del programa">v3.44</span>
     </div>
     <input id="project" type="text" aria-label="Nombre del proyecto" placeholder="Nombre del proyecto">
     <div class="actions">
@@ -377,7 +377,7 @@ textarea{font:13px/1.45 var(--f-body);padding:6px 8px;border:1px solid var(--lin
 
 <script>
 'use strict';
-const APP_VERSION = '3.43', APP_NAME = 'Vibraciones torsionales';
+const APP_VERSION = '3.44', APP_NAME = 'Vibraciones torsionales';
 /* ====================== utilidades ====================== */
 const PI = Math.PI, D2R = PI / 180, STORE = 'tv-holzer-v1';
 const $ = (s, el = document) => el.querySelector(s);
@@ -1641,6 +1641,9 @@ function nearest(pts, x){
 }
 let chartSeq = 0;
 // Marcador SVG: o círculo, s cuadrado, ^ triángulo, v triángulo invertido, d rombo, x aspa, + cruz (huecos, con el color de la serie)
+// Ancho de un texto en Arial (px), medido con un canvas
+const _twc = document.createElement('canvas').getContext('2d');
+function txtW(t, px = 11){ _twc.font = `${px}px Arial, Helvetica, sans-serif`; return _twc.measureText(String(t)).width; }
 function mkSym(t, x, y, c, r = 2.8){
   const st = `fill="#fff" stroke="var(--${c})" stroke-width="1.2"`, p = (pts) => `<polygon points="${pts.map(q => q.map(v => v.toFixed(1)).join(',')).join(' ')}" ${st}/>`;
   switch (t){
@@ -1656,16 +1659,18 @@ function mkSym(t, x, y, c, r = 2.8){
 }
 function chart(host, cfg){
   const W = Math.max(cfg.w ? 160 : 300, Math.floor(cfg.w || host.clientWidth || 800));
-  const cp = !!cfg.compact;   // márgenes reducidos (figuras del informe)
+  const cp = !!cfg.compact;   // márgenes reducidos (figuras del informe): ajustados al ancho real de los textos
   const m = {l:cfg.ml ?? 62, r:cfg.mr ?? 18, t:cfg.title ? 30 : cp ? 8 : 14, b:cp ? 34 : 44};
+  if (cp && cfg.ml == null){ const yt0 = ticks(cfg.y0, cfg.y1, cfg.ny || 5); m.l = (cfg.yl ? 19 : 3) + Math.max(8, ...yt0.map(t => txtW(t.l, 9.8))) + 7; }
   const H0 = cfg.h || 340;
   // leyenda dentro del SVG (para exportar): debajo del gráfico, o en columna a la derecha (legendSide)
   let legItems = [], legH = 0, legStep = 13;
   if (cfg.svgLegend && cfg.legend !== false && cfg.legendSide){
     legItems = cfg.series.filter(se => se.name && !se.noLegend).map(se => ({t:se.name, c:se.c, dash:se.dash, w:se.w, mk:se.mk}));
     (cfg.hlines || []).filter(h => h.legend).forEach(h => legItems.push({t:h.legend, c:h.c, dash:h.dash}));
-    const lw = Math.min(W * 0.42, 32 + Math.max(0, ...legItems.map(it => it.t.length)) * 5.6);
-    m.r = lw + (cp ? 10 : 20); legStep = Math.min(12.5, (H0 - m.t - m.b + 8) / Math.max(1, legItems.length));
+    // leyenda pegada al borde derecho: línea de 18 px + texto medido
+    const lw = Math.min(W * 0.42, 22 + Math.max(0, ...legItems.map(it => txtW(it.t, 10))) + 1);
+    m.r = lw + (cp ? 4 : 20); legStep = Math.min(12.5, (H0 - m.t - m.b - 2) / Math.max(1, legItems.length - 1));
     legItems.forEach((it, i) => { it.x = W - lw; it.y = m.t + 4 + i * legStep; it.side = true; });
   } else if (cfg.svgLegend && cfg.legend !== false){
     legItems = cfg.series.filter(se => se.name && !se.noLegend).map(se => ({t:se.name, c:se.c, dash:se.dash}));
@@ -1747,9 +1752,9 @@ function chart(host, cfg){
     s += `<text x="${x}" y="${y}" text-anchor="${l.a || 'start'}" style="fill:var(--${l.c || 'c8'})${cfg.halo ? ';paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round' : ''}">${esc(l.t)}</text>`;
   });
   s += `<text class="axl" x="${m.l + pw / 2}" y="${H0 - (cp ? 3 : 6)}" text-anchor="middle">${esc(cfg.xl || '')}</text>`;
-  s += `<text class="axl" transform="translate(${cp ? 11 : 14} ${m.t + ph / 2}) rotate(-90)" text-anchor="middle">${esc(cfg.yl || '')}</text>`;
+  s += `<text class="axl" transform="translate(${cp ? 10 : 14} ${m.t + ph / 2}) rotate(-90)" text-anchor="middle">${esc(cfg.yl || '')}</text>`;
   legItems.forEach(it => {
-    if (it.side){ s += `<line x1="${it.x}" x2="${it.x + 20}" y1="${it.y}" y2="${it.y}" stroke="var(--${it.c})" stroke-width="${Math.min(2.4, Math.max(1.6, it.w || 2))}" ${it.dash ? `stroke-dasharray="${it.dash}"` : ''}/>${it.mk ? mkSym(it.mk, it.x + 10, it.y, it.c) : ''}<text class="lg" x="${it.x + 25}" y="${it.y + 3.6}">${esc(it.t)}</text>`; return; }
+    if (it.side){ s += `<line x1="${it.x}" x2="${it.x + 18}" y1="${it.y}" y2="${it.y}" stroke="var(--${it.c})" stroke-width="${Math.min(2.4, Math.max(1.6, it.w || 2))}" ${it.dash ? `stroke-dasharray="${it.dash}"` : ''}/>${it.mk ? mkSym(it.mk, it.x + 9, it.y, it.c) : ''}<text class="lg" x="${it.x + 22}" y="${it.y + 3.6}">${esc(it.t)}</text>`; return; }
     const y = H0 + 8 + it.row * 17;
     s += `<line x1="${it.x}" x2="${it.x + 22}" y1="${y}" y2="${y}" stroke="var(--${it.c})" stroke-width="2.4" ${it.dash ? `stroke-dasharray="${it.dash}"` : ''}/><text x="${it.x + 28}" y="${y + 4}">${esc(it.t)}</text>`;
   });
@@ -3546,7 +3551,7 @@ function vkForcedCfg(d){
     cfg.labels = (cfg.labels || []).concat(labs);
   }
   cfg.hlines = (cfg.hlines || []).map(h => Object.assign({}, h, {legend:undefined}));
-  return Object.assign(cfg, {legendSide:true, nx:5, ny:6, ml:44, halo:true, compact:true});
+  return Object.assign(cfg, {legendSide:true, nx:5, ny:6, halo:true, compact:true});
 }
 async function buildReportVK(){
   const prevL = NFL; NFL = 'en-GB';
@@ -3561,7 +3566,7 @@ async function buildReportVK0(){
   const P = t => String(t || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean).forEach(x => B.push({t:'p', text:x.replace(/\s*\n\s*/g, ' ')}));
   const TN = () => `${h1}.${++nt}`, FN = () => `${h1}.${++nf}`;
   // gráficas a su tamaño de impresión: textos de 11–12 px ≈ 9 pt en el papel
-  const png = (cfg, wcm, hcm) => cfgToPng(chartEN(Object.assign({}, cfg, hcm ? {h:Math.round(hcm * PX_CM)} : {})), Math.round(wcm * PX_CM), 3);
+  const png = (cfg, wcm, hcm) => cfgToPng(chartEN(Object.assign({compact:true}, cfg, {ml:undefined}, hcm ? {h:Math.round(hcm * PX_CM)} : {})), Math.round(wcm * PX_CM), 3);
   B.push({t:'cover', client:rp.client, month:vkMonth(rp.date), lines:vkVal('cover', A).split('\n').map(x => x.trim()).filter(Boolean), subtitle:vkVal('subtitle', A), author:rp.author, date:rp.date, approved:vk.approved, apDate:vk.apDate});
   B.push({t:'toc'});
   // 0
@@ -3632,11 +3637,11 @@ async function buildReportVK0(){
     P('The system excitation is indicated via the engine tangential pressure at nominal power in normal firing and the engine torque relative to its nominal value:');
     const hs = S.eng.harm.filter(x => num(x.o) > 0).map(x => [num(x.o), E.hUnit === 'pme' ? pmeAmp(x, E.pme) / 1e6 : E.hUnit === 'tq' ? num(x.tA) / 1e3 : E.hUnit === 'bar' ? num(x.v) / 10 : num(x.v)]).filter(x => isFinite(x[1]));   // presiones en MPa
     const bar = E.hUnit === 'pme' || E.hUnit === 'bar', ymx = Math.max(...hs.map(x => x[1]), 1e-9), om = Math.max(...hs.map(x => x[0]));
-    const i1 = await png({x0:0, x1:om + 0.5, y0:0, y1:ymx * 1.1, h:300, xl:'Harmonic order', yl:bar ? 'T_gas (MPa)' : 'Torque per cylinder (kN·m)', series:hs.map(([o, v]) => ({c:'c1', w:6, pts:[[o, 0], [o, v]]})), legend:false, aria:'Tangential pressure',
-      xticks:Array.from({length:Math.floor(om) + 1}, (_, i) => ({v:i, l:String(i)}))}, 12.6, 5.5);
+    const i1 = await png({x0:0, x1:om + 0.5, y0:0, y1:ymx * 1.1, h:300, xl:'Harmonic order', yl:bar ? 'Tangential Pressure (MPa)' : 'Torque per cylinder (kN·m)', series:hs.map(([o, v]) => ({c:'c1', w:6, pts:[[o, 0], [o, v]]})), legend:false, aria:'Tangential pressure',
+      xticks:Array.from({length:Math.floor(om) + 1}, (_, i) => ({v:i, l:String(i)}))}, 12.6, 6.2);
     const lp = R.speeds.map(n => [n, lawF(n) * 100]);
     const i2 = await png({x0:E.nMin, x1:E.nMax, y0:0, y1:Math.max(...lp.map(p => p[1])) * 1.1, h:400, xl:velLabel(), yl:'Mean torque (% of nominal)', series:[{name:'T/Tn', c:'c2', w:2.2, pts:lp}], legend:false, aria:'Relative mean torque'}, 8.7, 6.8);
-    B.push({t:'fig2', items:[{img:i1, box:[12.6, 9], cap:{k:'Figure', n:FN(), text:'Tangential pressure of engine at nominal speed and normal firing'}}, {img:i2, box:[8.7, 10], cap:{k:'Figure', n:FN(), text:'Relative mean torque'}}]});
+    B.push({t:'fig2', items:[{img:i1, box:[12.6, 10], cap:{k:'Figure', n:FN(), text:'Tangential pressure of engine at nominal speed and normal firing'}}, {img:i2, box:[8.7, 10], cap:{k:'Figure', n:FN(), text:'Relative mean torque'}}]});
   }
   // 4
   H1('MODAL ANALYSIS');
