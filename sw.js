@@ -1,7 +1,7 @@
 // Service worker: permite usar el programa sin conexión una vez instalado.
 // La página se pide primero a la red (así siempre se usa la última versión publicada)
-// y, si no hay conexión, se sirve la copia guardada.
-const CACHE = 'vibraciones-torsionales-v1';
+// y, si no hay conexión, se sirve la copia guardada. Cada vez se pregunta al servidor si hay versión nueva.
+const CACHE = 'vibraciones-torsionales-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
@@ -20,7 +20,8 @@ self.addEventListener('fetch', e => {
   const fonts = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
   if (!own && !fonts) return;
   e.respondWith(
-    fetch(req).then(res => {
+    // cache:'no-cache' obliga a preguntar al servidor si hay versión nueva (sin esperar a que caduque la caché del navegador)
+    fetch(own ? new Request(req, {cache:'no-cache'}) : req).then(res => {
       if (res && (res.ok || res.type === 'opaque')){ const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
       return res;
     }).catch(() => caches.match(req).then(r => r || (req.mode === 'navigate' ? caches.match('./index.html') : undefined)))
