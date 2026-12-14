@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- Vibraciones torsionales · versión 3.46 · 2026-12-14 -->
+<!-- Vibraciones torsionales · versión 3.48 · 2026-12-14 -->
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="3.46">
+<meta name="version" content="3.48">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vibraciones torsionales</title>
 <meta name="theme-color" content="#0b6a86">
@@ -204,7 +204,7 @@ textarea{font:13px/1.45 var(--f-body);padding:6px 8px;border:1px solid var(--lin
   <div class="bar">
     <div class="brand">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="8" width="4" height="8" rx="1"/><rect x="18" y="5" width="4" height="14" rx="1"/><path d="M6 12c2-3 3 3 5 0s3 3 5 0 1.5 1.5 2 0"/></svg>
-      Vibraciones torsionales <span class="ver" title="Versión del programa">v3.46</span>
+      Vibraciones torsionales <span class="ver" title="Versión del programa">v3.48</span>
     </div>
     <input id="project" type="text" aria-label="Nombre del proyecto" placeholder="Nombre del proyecto">
     <div class="actions">
@@ -377,7 +377,7 @@ textarea{font:13px/1.45 var(--f-body);padding:6px 8px;border:1px solid var(--lin
 
 <script>
 'use strict';
-const APP_VERSION = '3.46', APP_NAME = 'Vibraciones torsionales';
+const APP_VERSION = '3.48', APP_NAME = 'Vibraciones torsionales';
 /* ====================== utilidades ====================== */
 const PI = Math.PI, D2R = PI / 180, STORE = 'tv-holzer-v1';
 const $ = (s, el = document) => el.querySelector(s);
@@ -826,7 +826,9 @@ function eigen(M){
     for (let i = 0; i < N; i++) phi[i] = V[i][m] / Math.sqrt(J[i]);
     let im = 0; for (let i = 1; i < N; i++) if (Math.abs(phi[i]) > Math.abs(phi[im])) im = i;
     const sc = 1 / phi[im]; for (let i = 0; i < N; i++) phi[i] *= sc;
-    const rigid = w2 < 1e-9 * vmax;
+    // sólido rígido: frecuencia casi nula Y todas las masas girando igual (si no, un modo muy lento junto a una masa muy rígida y ligera se tomaría por rígido)
+    let pmin = Infinity, pmax = -Infinity; for (let i = 0; i < N; i++){ if (phi[i] < pmin) pmin = phi[i]; if (phi[i] > pmax) pmax = phi[i]; }
+    const rigid = (w2 < 1e-9 * vmax && pmax - pmin < 1e-3) || w2 < 1e-15 * vmax;
     let mc = -1, mv = 0;
     conns.forEach((c, ix) => { const t = Math.abs(c.k * (phi[c.a] - phi[c.b])); if (t > mv){ mv = t; mc = ix; } });
     let nodes = 0; conns.forEach(c => { if (phi[c.a] * phi[c.b] < 0) nodes++; });
@@ -2869,6 +2871,7 @@ function renderModos(){
     <label class="field" for="mCalc">Cálculo${opt('mCalc', calc, CALCS)}</label>
     <label class="field" for="mRows">Filas${opt('mRows', rows, n14)}</label>
     <label class="field" for="mCols">Columnas${opt('mCols', cols, n14)}</label>
+    <label class="field" for="mAnim" title="Muestra, debajo de cada forma modal, las masas girando con la amplitud y la fase de ese modo (amplitud exagerada)">Animación<select id="mAnim"><option value="" ${!UI.manim ? 'selected' : ''}>No</option><option value="1" ${UI.manim ? 'selected' : ''}>Sí</option></select></label>
     ${calc === 'ss' ? `<label class="field" for="ssPsi">ψ en la matriz C<select id="ssPsi" data-damp="ssPsi"><option value="eq" ${S.damp.ssPsi !== 'mg' ? 'selected' : ''}>Viscoso equivalente en cada modo, c = k·ψ/2πω (por defecto)</option><option value="mg" ${S.damp.ssPsi === 'mg' ? 'selected' : ''}>Ajustada al magnificador del modo del acoplamiento (Mg = 2π/ψ)</option></select></label>` : ''}
     ${calc === 'ss' && S.damp.ssPsi === 'mg' ? `<label class="field" for="mgMode" title="Modo en el que la C viscosa del acoplamiento reproduce exactamente Mg = 2π/ψ">Modo de ajuste de C<select id="mgMode" data-damp="mgMode"><option value="">Automático (mayor energía en el acoplamiento)</option>${elastic().slice(0, 8).map(m => `<option value="${m.num}" ${String(S.damp.mgMode) === String(m.num) ? 'selected' : ''}>Modo ${m.num} · ${fmt(m.f, 2)} Hz</option>`).join('')}</select></label><label class="field" for="cFixM" title="Si la indicas, se usa esta C en todos los acoplamientos con ψ en lugar de ajustarla por Mg (p. ej. el valor de tu Excel)">C fija del acoplamiento (kN·m·s/rad)<input id="cFixM" data-damp="cFix" value="${esc(S.damp.cFix || '')}" placeholder="vacío = ajuste por Mg; p. ej. 0,35 o 3: 0,081; 14: 0,78"></label>` : ''}
     ${calc === 'modal' ? `<label class="field" for="cpMode" title="Modo al que se asigna ζ = ψ/4π del acoplamiento (en vez del ζ de variables de estado)">Modo del acoplamiento (ζ = ψ/4π)<select id="cpMode" data-damp="cpMode"><option value="" ${!S.damp.cpMode || S.damp.cpMode === 'none' ? 'selected' : ''}>Ninguno (por defecto)</option><option value="auto" ${S.damp.cpMode === 'auto' ? 'selected' : ''}>Automático (mayor energía en el acoplamiento)</option>${elastic().slice(0, 10).map(m => `<option value="${m.num}" ${String(S.damp.cpMode) === String(m.num) ? 'selected' : ''}>Modo ${m.num} · ${fmt(m.f, 2)} Hz</option>`).join('')}</select></label><label class="field" for="dzDef" title="Se usa en los modos en los que no indicas ζ. Vacío: el ζ de variables de estado de cada modo">ζ por defecto (%)<input type="text" inputmode="decimal" id="dzDef" data-damp="zDef" value="${esc(S.damp.zDef)}" placeholder="variables de estado"></label><button type="button" id="zmClr" style="align-self:flex-end" title="Borra los ζ escritos, el ζ por defecto y el modo del acoplamiento: todos los modos con el ζ de variables de estado">Volver a variables de estado</button>` : ''}</div>
@@ -2893,6 +2896,61 @@ function renderModos(){
   h += `<section class="panel">${holzerHTML(nm[UI.mode])}</section>`;
   host.innerHTML = h;
   shown.forEach(k => chart($('#mc' + k), modeCfg(k, calc, cols > 2 ? 210 : rows > 1 ? 240 : 280)));
+  if (UI.manim) shown.forEach(k => modeAnimAdd($('#mc' + k), k, calc));
+}
+/* ---------- animación de las formas modales ----------
+   Cada masa es un disco (radio según su inercia, escala logarítmica) con un radio marcado que gira
+   θᵢ(t) = A·Re{φᵢ·e^{iωt}}: con variables de estado se ve el desfase entre masas. Amplitud exagerada (máx. ±60°),
+   un ciclo cada 1,6 s sea cual sea la frecuencia del modo. Ramas en filas aparte, unidas con trazo discontinuo. */
+const MANIM = new Set(); let manimRAF = 0;
+function modeAnimAdd(cell, k, calc){
+  if (!cell) return;
+  const M = RV().M, d = modeData(k, calc), L = modeLayout(M);
+  const re = Array.from(d.re), im = d.im ? Array.from(d.im) : re.map(() => 0);
+  const amax = Math.max(...re.map((r, i) => Math.hypot(r, im[i]))) || 1;
+  const cv = document.createElement('canvas'); cv.className = 'manim';
+  cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', `Animación del modo ${d.md.num}`);
+  cv.style.cssText = 'display:block;width:100%;margin-top:4px;cursor:pointer'; cv.title = 'Pulsa para pausar o seguir';
+  cell.appendChild(cv);
+  const Js = M.J.filter(j => j > 0), lj0 = Math.log10(Math.min(...Js)), lj1 = Math.log10(Math.max(...Js));
+  const rad = i => 4 + 11 * (lj1 > lj0 ? (Math.log10(Math.max(M.J[i], 1e-12)) - lj0) / (lj1 - lj0) : 0.6);
+  const st = {cv, re, im, amax, L, M, rad, paused:false, t0:performance.now(), tp:0};
+  cv.addEventListener('click', () => { st.paused = !st.paused; if (!st.paused) st.t0 = performance.now() - st.tp; });
+  MANIM.add(st); if (!manimRAF) manimRAF = requestAnimationFrame(modeAnimTick);
+}
+function modeAnimTick(now){
+  manimRAF = 0;
+  MANIM.forEach(st => { if (!st.cv.isConnected) MANIM.delete(st); });
+  if (!MANIM.size) return;
+  const cs = getComputedStyle(document.documentElement), cv = n => cs.getPropertyValue(n).trim() || '#888';
+  const cols = ['--c1','--c3','--c4','--c5','--c6','--c7','--c8','--c2'].map(cv), ink = cv('--ink') || cv('--text') || '#333', line = cv('--line') || '#bbb', surf = cv('--surface') || '#fff';
+  MANIM.forEach(st => {
+    if (st.cv.offsetParent === null) return;   // pestaña oculta
+    if (!st.paused) st.tp = now - st.t0;
+    const {L, M, re, im, amax, rad} = st, ng = L.groups.length;
+    const dpr = window.devicePixelRatio || 1, W = st.cv.clientWidth || 300, H = 26 + 46 * ng;
+    if (st.cv.width !== Math.round(W * dpr) || st.cv.height !== Math.round(H * dpr)){ st.cv.width = Math.round(W * dpr); st.cv.height = Math.round(H * dpr); st.cv.style.height = H + 'px'; }
+    const g = st.cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const xmin = Math.min(...L.x), xmax = Math.max(...L.x), pad = 22;
+    const X = v => xmax > xmin ? pad + (v - xmin) / (xmax - xmin) * (W - 2 * pad) : W / 2, Y = i => 20 + 46 * L.grp[i];
+    const wt = 2 * Math.PI * st.tp / 1600, c = Math.cos(wt), s = Math.sin(wt), A = 60 * Math.PI / 180 / amax;
+    g.lineCap = 'round';
+    M.conns.forEach(cn => {   // ejes
+      const same = L.grp[cn.a] === L.grp[cn.b];
+      g.strokeStyle = same ? line : cols[Math.max(L.grp[cn.a], L.grp[cn.b]) % cols.length]; g.lineWidth = same ? 3 : 1.4;
+      g.setLineDash(same ? [] : [4, 3]); g.beginPath(); g.moveTo(X(L.x[cn.a]), Y(cn.a)); g.lineTo(X(L.x[cn.b]), Y(cn.b)); g.stroke();
+    });
+    g.setLineDash([]); g.font = '10px system-ui, sans-serif'; g.textAlign = 'center';
+    for (let i = 0; i < M.N; i++){
+      const x = X(L.x[i]), y = Y(i), r = rad(i), col = cols[L.grp[i] % cols.length];
+      const th = A * (re[i] * c - im[i] * s);
+      g.fillStyle = col; g.globalAlpha = 0.18; g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fill(); g.globalAlpha = 1;
+      g.strokeStyle = col; g.lineWidth = 1.3; g.stroke();
+      g.lineWidth = 2.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + r * Math.sin(th), y - r * Math.cos(th)); g.stroke();
+      if (W / (xmax - xmin + 1) > 13 || i === 0 || i === M.N - 1){ const tx = String(i + 1), tw = g.measureText(tx).width + 4; g.fillStyle = surf; g.fillRect(x - tw / 2, y + r + 2, tw, 12); g.fillStyle = ink; g.fillText(tx, x, y + r + 11); }
+    }
+  });
+  manimRAF = requestAnimationFrame(modeAnimTick);
 }
 const DAMP_REF = `<details style="margin-top:10px"><summary class="note" style="cursor:pointer">Valores habituales de amortiguamiento (orientativos)</summary>
 <p class="note" style="margin-top:6px">Relaciones: ζ = 1/(2·Mg), ψ = 4π·ζ = 2π/Mg. Son órdenes de magnitud de la bibliografía y de la práctica habitual: usa siempre que puedas el dato del fabricante (motor, acoplamiento, amortiguador) o una medida, y comprueba la sensibilidad del resultado al valor elegido.</p>
@@ -2937,7 +2995,7 @@ $('#tab-modos').addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.damp){ S.damp[t.dataset.damp] = t.value; persist(); compute(); return; }
   if (t.dataset.zm !== undefined){ S.damp.zm = S.damp.zm || {}; if (String(t.value).trim() === '') delete S.damp.zm[t.dataset.zm]; else S.damp.zm[t.dataset.zm] = t.value; persist(); setTimeout(compute, 0); return; }
-  if (t.id === 'mVar') UI.var = t.value; else if (t.id === 'mCalc') UI.mcalc = t.value; else if (t.id === 'mRows') UI.mrows = +t.value; else if (t.id === 'mCols') UI.mcols = +t.value; else return;
+  if (t.id === 'mVar') UI.var = t.value; else if (t.id === 'mCalc') UI.mcalc = t.value; else if (t.id === 'mRows') UI.mrows = +t.value; else if (t.id === 'mCols') UI.mcols = +t.value; else if (t.id === 'mAnim') UI.manim = !!t.value; else return;
   persistUI(); keepFocus(renderModos);
 });
 $('#tab-modos').addEventListener('click', e => { if (e.target.id === 'zmClr'){ S.damp.zm = {}; S.damp.zDef = ''; S.damp.cpMode = ''; persist(); compute(); return; } if (e.target.closest('input,select,button')) return; const tr = e.target.closest('[data-mode]'); if (!tr) return; UI.mode = +tr.dataset.mode; persistUI(); renderModos(); });
