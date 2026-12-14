@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- Vibraciones torsionales · versión 3.44 · 2026-12-11 -->
+<!-- Vibraciones torsionales · versión 3.45 · 2026-12-14 -->
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="3.44">
+<meta name="version" content="3.45">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vibraciones torsionales</title>
 <meta name="theme-color" content="#0b6a86">
@@ -204,7 +204,7 @@ textarea{font:13px/1.45 var(--f-body);padding:6px 8px;border:1px solid var(--lin
   <div class="bar">
     <div class="brand">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="8" width="4" height="8" rx="1"/><rect x="18" y="5" width="4" height="14" rx="1"/><path d="M6 12c2-3 3 3 5 0s3 3 5 0 1.5 1.5 2 0"/></svg>
-      Vibraciones torsionales <span class="ver" title="Versión del programa">v3.44</span>
+      Vibraciones torsionales <span class="ver" title="Versión del programa">v3.45</span>
     </div>
     <input id="project" type="text" aria-label="Nombre del proyecto" placeholder="Nombre del proyecto">
     <div class="actions">
@@ -377,7 +377,7 @@ textarea{font:13px/1.45 var(--f-body);padding:6px 8px;border:1px solid var(--lin
 
 <script>
 'use strict';
-const APP_VERSION = '3.44', APP_NAME = 'Vibraciones torsionales';
+const APP_VERSION = '3.45', APP_NAME = 'Vibraciones torsionales';
 /* ====================== utilidades ====================== */
 const PI = Math.PI, D2R = PI / 180, STORE = 'tv-holzer-v1';
 const $ = (s, el = document) => el.querySelector(s);
@@ -454,7 +454,7 @@ function emptyState(){
     project:'', rows:[blankRow('Masa 1', ''), blankRow('Masa 2', '')],
     eng:{driver:'diesel4', layout:'inline', nRated:'', nMin:'', nMax:'', nStep:'5', bore:'', stroke:'', hUnit:'pme', law:'prop', power:'', phConv:'cos', misPow:'z', misPowPct:'90', lawN1:'', lawN2:'', lawOut:'20', fwMode:'order', fwOrder:'', fwVee:'', fwB:'g', poles:'4', harm:pmeDefaultInto(harm)},
     elec:[], exc:[], comps:[],
-    damp:{zDef:'5', zm:{}, ssPsi:'eq', frc:'phys', ovr:'rss', tqm:'total', probe:'', cFix:'', v311:true},
+    damp:{zDef:'', zm:{}, cpMode:'', zSS:true, ssPsi:'eq', frc:'phys', ovr:'rss', tqm:'total', probe:'', cFix:'', v311:true},
     cases:CASES_DEFAULT(), report:defaultReport()
   };
 }
@@ -484,7 +484,7 @@ function exampleState(){
     eng:{driver:'diesel4', layout:'inline', nRated:'900', nMin:'360', nMax:'990', nStep:'5', bore:'250', stroke:'320', hUnit:'pme', law:'prop', power:'1800', phConv:'cos', misPow:'z', misPowPct:'90', lawN1:'', lawN2:'', lawOut:'20', fwMode:'order', fwOrder:'', fwVee:'90', fwB:'g', poles:'4', harm:harmP},
     elec:[], coup:{ser:'', type:'', mat:'R', conn:''}, std:{em:{on:false, m:'0', poles:'4', supply:'vfd', fLine:'50', harm:'1, 2', pct:'5', lab:'Motor eléctrico'}, pr:{on:false, m:'', z:'5', harm:'1', pct:'4', dOn:false, q:'30', dLaw:'law', lab:'Hélice'}},
     exc:[{type:'gen', lab:'', m:'12', o:'4', amp:'3,3', ph:'0', exp:'2'}], comps:[],
-    damp:{zDef:'5', zm:{}, ssPsi:'eq', frc:'phys', ovr:'rss', tqm:'total', probe:'', v311:true},
+    damp:{zDef:'', zm:{}, cpMode:'', zSS:true, ssPsi:'eq', frc:'phys', ovr:'rss', tqm:'total', probe:'', v311:true},
     cases:CASES_DEFAULT(),
     report:defaultReport()
   };
@@ -526,6 +526,8 @@ function normalize(s){
   if (s.damp.zDef === undefined) s.damp.zDef = s.damp.zCyl !== undefined ? String(s.damp.zCyl) : '5'; // antes: ζ cilindros / ζ amortiguador automáticos
   delete s.damp.zCyl; delete s.damp.zDamp;
   if (!s.damp.zm || typeof s.damp.zm !== 'object') s.damp.zm = {};
+  // desde la v3.45 el ζ por defecto de cada modo es el de variables de estado; los proyectos anteriores conservan su criterio
+  if (!s.damp.zSS){ s.damp.cpMode = s.damp.cpMode === 'none' ? 'none' : (s.damp.cpMode ? s.damp.cpMode : 'auto'); s.damp.zSS = true; }
   if (!s.damp.v311){ s.damp.ovr = 'rss'; s.damp.v311 = true; } // desde la v3.11 el valor global por defecto es el overall √Σa²
   s.eng = Object.assign({lawN1:'', lawN2:'', lawOut:'20', fwMode:'order', fwOrder:'', fwVee:'90', fwB:'g'}, s.eng);
   s.coup = Object.assign({ser:'', type:'', mat:'R', conn:''}, s.coup || {});
@@ -865,9 +867,11 @@ function connGroup(cn){
 function dampModal(){
   const V = RV(); if (V.dModal) return V.dModal;
   const M = V.M, N = M.N, K = Kmat(M);
-  const zdef = (num(S.damp.zDef) || 0) / 100, zm = S.damp.zm || {};
-  const cpSel = S.damp.cpMode, cpNum = num(cpSel), cpMan = cpSel === 'none' || Number.isInteger(cpNum);   // modo del acoplamiento elegido por el usuario
-  V.dModal = elastic().map(m => {
+  // ζ de cada modo: el que escribas > ψ/4π en el modo del acoplamiento (si lo eliges) > ζ por defecto (si lo indicas) > ζ de variables de estado
+  const zd = num(S.damp.zDef), zdef = isFinite(zd) ? zd / 100 : NaN, zm = S.damp.zm || {};
+  const cpSel = S.damp.cpMode || '', cpNum = num(cpSel), cpAuto = cpSel === 'auto';
+  let ss = null; try { ss = dampSS(); } catch (e){ ss = null; }
+  V.dModal = elastic().map((m, k) => {
     let Jm = 0, Km = 0;
     for (let i = 0; i < N; i++){ Jm += M.J[i] * m.phi[i] * m.phi[i]; for (let j = 0; j < N; j++) Km += m.phi[i] * K[i][j] * m.phi[j]; }
     const w = Math.sqrt(Math.max(Km, 0) / Jm);
@@ -876,12 +880,15 @@ function dampModal(){
     const grp = Object.keys(U).reduce((a, b) => U[b] > U[a] ? b : a);
     let z, src;
     const uz = num(zm[m.num]);
-    const isCoup = cpMan ? m.num === cpNum : grp === 'coup';
-    if (isCoup && U.coup > 0 && Upsi > 0){ z = Upsi / U.coup / (4 * PI); src = 'coup'; }      // modo del acoplamiento: ζ = ψ/4π
-    else if (isFinite(uz)){ z = uz / 100; src = 'user'; }                    // ζ indicado para este modo
-    else { z = zdef; src = 'def'; }                                         // ζ por defecto
+    const isCoup = cpAuto ? grp === 'coup' : Number.isInteger(cpNum) && m.num === cpNum;
+    const zss = ss && ss[k] && isFinite(ss[k].zeta) ? ss[k].zeta : NaN;
+    if (isFinite(uz)){ z = uz / 100; src = 'user'; }                          // ζ indicado para este modo
+    else if (isCoup && U.coup > 0 && Upsi > 0){ z = Upsi / U.coup / (4 * PI); src = 'coup'; }   // modo del acoplamiento: ζ = ψ/4π
+    else if (isFinite(zdef)){ z = zdef; src = 'def'; }                       // ζ por defecto indicado
+    else if (isFinite(zss)){ z = zss; src = 'ss'; }                          // ζ de variables de estado
+    else { z = 0.05; src = 'def'; }
     const Cm = 2 * z * w * Jm, fn = w / (2 * PI);
-    return {num:m.num, fn, zeta:z, f: z < 1 ? fn * Math.sqrt(1 - z * z) : fn, Jm, Km, Cm, grp, src, share: U[grp] / (U.coup + U.cyl + U.damp + U.other), re:m.phi, im:null};
+    return {num:m.num, fn, zeta:z, zss, f: z < 1 ? fn * Math.sqrt(1 - z * z) : fn, Jm, Km, Cm, grp, src, share: U[grp] / (U.coup + U.cyl + U.damp + U.other), re:m.phi, im:null};
   });
   return V.dModal;
 }
@@ -2154,7 +2161,7 @@ function updateLimDisabled(i){
 }
 const METHODF = () => [
   'Modos y frecuencias naturales sin amortiguamiento: problema de autovalores K·φ = ω²·J·φ (Jacobi), válido para líneas simples y ramificadas. En líneas simples se muestra además la tabla de Holzer clásica como comprobación.',
-  'Con amortiguamiento, por desacoplamiento modal: Jm = Φᵀ·J·Φ y Km = Φᵀ·K·Φ (diagonales), ω₀² = Km/Jm. La matriz de amortiguamiento modal es diagonal, Cm = 2·ζ·ω₀·Jm, con ζ = ψ/4π en el modo del acoplamiento (el de mayor energía de deformación en conexiones con ψ) y, en los demás, el ζ indicado para cada modo (por defecto ' + S.damp.zDef + ' %). f amortiguada = f₀·√(1 − ζ²).',
+  'Con amortiguamiento, por desacoplamiento modal: Jm = Φᵀ·J·Φ y Km = Φᵀ·K·Φ (diagonales), ω₀² = Km/Jm. La matriz de amortiguamiento modal es diagonal, Cm = 2·ζ·ω₀·Jm, con el ζ de cada modo: por defecto, el que da el cálculo por variables de estado (amortiguamiento físico de la tabla); se puede sustituir por un ζ escrito para el modo, por ψ/4π en el modo del acoplamiento o por un ζ por defecto común. f amortiguada = f₀·√(1 − ζ²).',
   'Con amortiguamiento, por variables de estado: vector de estado x = {θ, θ̇}; ẋ = A·x con A = [[0, I], [−J⁻¹·K, −J⁻¹·C]]. Se resuelven los autovalores complejos λ = −ζ·ω₀ ± i·ω₀·√(1 − ζ²) (equilibrado, reducción de Hessenberg y QR) y los vectores propios por iteración inversa; cada autovalor se asigna al modo no amortiguado de mayor MAC. ' + (S.damp.ssPsi === 'mg' ? 'ψ se introduce como viscoso fijo C = Σ(J·α²)·ω·ψ/(2π·(α₁ − α₂)²), ajustado para que el magnificador del modo del acoplamiento sea Mg = 2π/ψ.' : 'ψ se introduce como viscoso equivalente c = k·ψ/(2π·ω), iterando con ω = |λ|.'),
   'Motores en V: cada codo lleva los cilindros de las bancadas A y B, cada uno con su ángulo de encendido; su excitación se suma vectorialmente en el codo: T_ν·(e^(−iν·αA) + e^(−iν·αB)).',
   'Carga de los cilindros: cada cilindro tiene un factor de carga en funcionamiento normal y otro en fallo de encendido (tabla de cargas); en fallo, la potencia del motor se reduce ' + (S.eng.misPow === 'pct' ? 'al ' + S.eng.misPowPct + ' % de la nominal' : S.eng.misPow === 'none' ? '(sin reducción)' : 'con (z − 1)/z') + '. Con coeficientes de la pme el factor multiplica a la pme del cilindro (a₀ y b₀ no cambian); en los demás casos, a la amplitud.',
@@ -2788,7 +2795,7 @@ function renderModos(){
     <label class="field" for="mCols">Columnas${opt('mCols', cols, n14)}</label>
     ${calc === 'ss' ? `<label class="field" for="ssPsi">ψ en la matriz C<select id="ssPsi" data-damp="ssPsi"><option value="eq" ${S.damp.ssPsi !== 'mg' ? 'selected' : ''}>Viscoso equivalente en cada modo, c = k·ψ/2πω (por defecto)</option><option value="mg" ${S.damp.ssPsi === 'mg' ? 'selected' : ''}>Ajustada al magnificador del modo del acoplamiento (Mg = 2π/ψ)</option></select></label>` : ''}
     ${calc === 'ss' && S.damp.ssPsi === 'mg' ? `<label class="field" for="mgMode" title="Modo en el que la C viscosa del acoplamiento reproduce exactamente Mg = 2π/ψ">Modo de ajuste de C<select id="mgMode" data-damp="mgMode"><option value="">Automático (mayor energía en el acoplamiento)</option>${elastic().slice(0, 8).map(m => `<option value="${m.num}" ${String(S.damp.mgMode) === String(m.num) ? 'selected' : ''}>Modo ${m.num} · ${fmt(m.f, 2)} Hz</option>`).join('')}</select></label><label class="field" for="cFixM" title="Si la indicas, se usa esta C en todos los acoplamientos con ψ en lugar de ajustarla por Mg (p. ej. el valor de tu Excel)">C fija del acoplamiento (kN·m·s/rad)<input id="cFixM" data-damp="cFix" value="${esc(S.damp.cFix || '')}" placeholder="vacío = ajuste por Mg; p. ej. 0,35 o 3: 0,081; 14: 0,78"></label>` : ''}
-    ${calc === 'modal' ? `<label class="field" for="cpMode" title="Modo al que se asigna ζ = ψ/4π del acoplamiento">Modo del acoplamiento (ζ = ψ/4π)<select id="cpMode" data-damp="cpMode"><option value="">Automático (mayor energía en el acoplamiento)</option><option value="none" ${S.damp.cpMode === 'none' ? 'selected' : ''}>Ninguno: todos los ζ los indico yo</option>${elastic().slice(0, 10).map(m => `<option value="${m.num}" ${String(S.damp.cpMode) === String(m.num) ? 'selected' : ''}>Modo ${m.num} · ${fmt(m.f, 2)} Hz</option>`).join('')}</select></label><label class="field" for="dzDef" title="Se usa en los modos en los que no indicas ζ">ζ por defecto (%)<input type="text" inputmode="decimal" id="dzDef" data-damp="zDef" value="${esc(S.damp.zDef)}"></label><button type="button" id="zmClr" style="align-self:flex-end">Borrar los ζ de los modos</button>` : ''}</div>
+    ${calc === 'modal' ? `<label class="field" for="cpMode" title="Modo al que se asigna ζ = ψ/4π del acoplamiento (en vez del ζ de variables de estado)">Modo del acoplamiento (ζ = ψ/4π)<select id="cpMode" data-damp="cpMode"><option value="" ${!S.damp.cpMode || S.damp.cpMode === 'none' ? 'selected' : ''}>Ninguno (por defecto)</option><option value="auto" ${S.damp.cpMode === 'auto' ? 'selected' : ''}>Automático (mayor energía en el acoplamiento)</option>${elastic().slice(0, 10).map(m => `<option value="${m.num}" ${String(S.damp.cpMode) === String(m.num) ? 'selected' : ''}>Modo ${m.num} · ${fmt(m.f, 2)} Hz</option>`).join('')}</select></label><label class="field" for="dzDef" title="Se usa en los modos en los que no indicas ζ. Vacío: el ζ de variables de estado de cada modo">ζ por defecto (%)<input type="text" inputmode="decimal" id="dzDef" data-damp="zDef" value="${esc(S.damp.zDef)}" placeholder="variables de estado"></label><button type="button" id="zmClr" style="align-self:flex-end" title="Borra los ζ escritos, el ζ por defecto y el modo del acoplamiento: todos los modos con el ζ de variables de estado">Volver a variables de estado</button>` : ''}</div>
     ${err ? `<p class="err note" style="margin-top:8px">${esc(err)} Se muestran los modos sin amortiguamiento.</p>` : ''}
     <p class="note" style="margin-top:8px">Pulsa un modo de la tabla para que la matriz empiece por él. ${rigidNote()}</p></section>`;
   const modal = calc === 'modal';
@@ -2800,11 +2807,11 @@ function renderModos(){
     const on = shown.includes(k);
     h += `<tr class="click ${on ? 'sel' : ''}" data-mode="${k}" tabindex="0"><td>${m.num}</td>`;
     const d = dd && dd[k];
-    if (modal) h += `<td>${fmt(m.f, 2)}</td><td>${fmtG(d.Jm)}</td><td>${fmtG(d.Km / 1e6)}</td><td class="l txt">${DGROUP[d.grp]}${isFinite(d.share) ? ` <span class="dim">(${fmt(d.share * 100, 0)} %)</span>` : ''}</td><td>${d.src === 'coup' ? `<span title="Modo del acoplamiento: ζ = ψ/4π">${zTxt(d)} <span class="dim">ψ/4π</span></span>` : `<input type="text" inputmode="decimal" id="zm${m.num}" data-zm="${m.num}" value="${esc((S.damp.zm || {})[m.num] ?? '')}" placeholder="${esc(S.damp.zDef)}" aria-label="ζ del modo ${m.num} en %" style="width:5.5em">`}</td><td>${fmtG(d.Cm / 1e3)}</td><td>${fdTxt(d)}</td><td>${fmt(d.f * 60, 0)}</td>`;
+    if (modal) h += `<td>${fmt(m.f, 2)}</td><td>${fmtG(d.Jm)}</td><td>${fmtG(d.Km / 1e6)}</td><td class="l txt">${DGROUP[d.grp]}${isFinite(d.share) ? ` <span class="dim">(${fmt(d.share * 100, 0)} %)</span>` : ''}</td><td><input type="text" inputmode="decimal" id="zm${m.num}" data-zm="${m.num}" value="${esc((S.damp.zm || {})[m.num] ?? '')}" placeholder="${d.src === 'user' ? '' : esc(fmt(d.zeta * 100, 2))}" title="${isFinite(d.zss) ? 'Variables de estado: ' + fmt(d.zss * 100, 2) + ' %' : ''}" aria-label="ζ del modo ${m.num} en %" style="width:5.5em"> <span class="dim">${d.src === 'ss' ? 'VE' : d.src === 'coup' ? 'ψ/4π' : d.src === 'def' ? 'def.' : ''}</span></td><td>${fmtG(d.Cm / 1e3)}</td><td>${fdTxt(d)}</td><td>${fmt(d.f * 60, 0)}</td>`;
     else h += damped ? `<td>${fmt(m.f, 2)}</td><td>${fdTxt(d)}</td><td>${fmt(d.f * 60, 0)}</td><td>${zTxt(d)}</td>` : `<td>${fmt(m.f, 2)}</td><td>${fmt(m.f * 60, 0)}</td>`;
     h += `<td class="l txt">${m.maxConn >= 0 ? cl(m.maxConn) : '—'}</td></tr>`;
   });
-  h += `</tbody></table></div>${modal ? `<p class="note" style="margin-top:8px">Jm = Φᵀ·J·Φ, Km = Φᵀ·K·Φ (Φ normalizada a 1 en la masa de mayor amplitud, valores reducidos al eje de referencia), f₀ = √(Km/Jm)/2π. Cm = 2·ζ·ω₀·Jm. En el modo del acoplamiento (por defecto, el que tiene la mayor parte de su energía de deformación en conexiones con ψ; o el que elijas en «Modo del acoplamiento») ζ = ψ/4π, ponderado con la energía de cada acoplamiento; en los demás modos, el ζ que escribas en la tabla (vacío: ζ por defecto). «Energía dominante» indica qué grupo de elementos (cilindros, amortiguador con c rel, resto) tiene más energía de deformación en el modo, como ayuda para elegir. Los ζ se guardan por número de modo y valen para todas las variantes de rigidez. f amortiguada = f₀·√(1 − ζ²).</p>${DAMP_REF}` : calc === 'ss' ? `<p class="note" style="margin-top:8px">f = Im(λ)/2π y ζ = −Re(λ)/|λ|. Si el modo no oscila (dos raíces reales λ₁, λ₂), f = √(λ₁·λ₂)/2π y ζ = −(λ₁ + λ₂)/(2·√(λ₁·λ₂)).</p>${ssCNote()}` : ''}</section><section class="panel"><h2>Formas modales · ${esc(calcName(calc))}</h2><div class="mgrid" style="--cols:${cols}">${shown.map(k => `<div class="mcell" id="mc${k}"></div>`).join('')}</div>
+  h += `</tbody></table></div>${modal ? `<p class="note" style="margin-top:8px">Jm = Φᵀ·J·Φ, Km = Φᵀ·K·Φ (Φ normalizada a 1 en la masa de mayor amplitud, valores reducidos al eje de referencia), f₀ = √(Km/Jm)/2π. Cm = 2·ζ·ω₀·Jm. ζ de cada modo, en este orden: el que escribas en la tabla; ψ/4π (ponderado con la energía de cada acoplamiento) en el modo del acoplamiento, si eliges uno en «Modo del acoplamiento»; el «ζ por defecto», si lo indicas; y si no, el ζ que da el cálculo por variables de estado con el amortiguamiento de la tabla (marcado VE, valor en gris). «Volver a variables de estado» borra todo lo escrito. «Energía dominante» indica qué grupo de elementos (cilindros, amortiguador con c rel, resto) tiene más energía de deformación en el modo, como ayuda para elegir. Los ζ se guardan por número de modo y valen para todas las variantes de rigidez. f amortiguada = f₀·√(1 − ζ²).</p>${DAMP_REF}` : calc === 'ss' ? `<p class="note" style="margin-top:8px">f = Im(λ)/2π y ζ = −Re(λ)/|λ|. Si el modo no oscila (dos raíces reales λ₁, λ₂), f = √(λ₁·λ₂)/2π y ζ = −(λ₁ + λ₂)/(2·√(λ₁·λ₂)).</p>${ssCNote()}` : ''}</section><section class="panel"><h2>Formas modales · ${esc(calcName(calc))}</h2><div class="mgrid" style="--cols:${cols}">${shown.map(k => `<div class="mcell" id="mc${k}"></div>`).join('')}</div>
   ${calc === 'modal' ? '<p class="note" style="margin-top:8px">El desacoplamiento modal usa las formas del sistema no amortiguado.</p>' : ''}</section></div>`;
   h += `<section class="panel">${holzerHTML(nm[UI.mode])}</section>`;
   host.innerHTML = h;
@@ -2837,7 +2844,7 @@ $('#tab-modos').addEventListener('change', e => {
   if (t.id === 'mVar') UI.var = t.value; else if (t.id === 'mCalc') UI.mcalc = t.value; else if (t.id === 'mRows') UI.mrows = +t.value; else if (t.id === 'mCols') UI.mcols = +t.value; else return;
   persistUI(); keepFocus(renderModos);
 });
-$('#tab-modos').addEventListener('click', e => { if (e.target.id === 'zmClr'){ S.damp.zm = {}; persist(); compute(); return; } if (e.target.closest('input,select,button')) return; const tr = e.target.closest('[data-mode]'); if (!tr) return; UI.mode = +tr.dataset.mode; persistUI(); renderModos(); });
+$('#tab-modos').addEventListener('click', e => { if (e.target.id === 'zmClr'){ S.damp.zm = {}; S.damp.zDef = ''; S.damp.cpMode = ''; persist(); compute(); return; } if (e.target.closest('input,select,button')) return; const tr = e.target.closest('[data-mode]'); if (!tr) return; UI.mode = +tr.dataset.mode; persistUI(); renderModos(); });
 $('#tab-modos').addEventListener('keydown', e => { if (e.target.closest('input,select')) return; const tr = e.target.closest('[data-mode]'); if (tr && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); UI.mode = +tr.dataset.mode; persistUI(); renderModos(); $(`[data-mode="${UI.mode}"]`)?.focus(); } });
 
 /* ---------- Pestaña Campbell ---------- */
@@ -3099,7 +3106,7 @@ function renderRespuesta(){
     <label class="field" for="dm-probe">Valores en (rpm)<input id="dm-probe" data-dm="probe" value="${esc(S.damp.probe || '')}" placeholder="p. ej. 600; 1500; 1936"></label></div>
     <p class="note" style="margin-top:8px">${({
       none:'Sin ningún amortiguamiento (ni ψ, ni c rel, ni c abs). Solo como referencia: en resonancia la respuesta es infinita, así que no se calcula justo en las velocidades críticas y los picos dependen del paso de velocidad.',
-      modal:`Desacoplamiento modal: cada modo con el ζ de «Modos y frecuencias · desacoplamiento modal» (acoplamiento ψ/4π; en los demás modos el ζ indicado, por defecto ${esc(S.damp.zDef)} %); los ζ se editan allí. Sustituye al amortiguamiento de la tabla (ψ, c rel, c abs); se mantiene el de la hélice (Archer) si está definido. La matriz C sale de los modos con la k de la tabla de Holzer; la rigidez variable de los acoplamientos de silicona se aplica en cada velocidad sobre ella. El par en las conexiones es el elástico k·Δθ y el calor se calcula con ψ y c de la tabla.`,
+      modal:`Desacoplamiento modal: cada modo con el ζ de «Modos y frecuencias · desacoplamiento modal» (por defecto el de variables de estado de cada modo${S.damp.cpMode ? '; modo del acoplamiento con ψ/4π' : ''}${isFinite(num(S.damp.zDef)) ? '; ζ por defecto ' + esc(S.damp.zDef) + ' %' : ''}); los ζ se editan allí. Sustituye al amortiguamiento de la tabla (ψ, c rel, c abs); se mantiene el de la hélice (Archer) si está definido. La matriz C sale de los modos con la k de la tabla de Holzer; la rigidez variable de los acoplamientos de silicona se aplica en cada velocidad sobre ella. El par en las conexiones es el elástico k·Δθ y el calor se calcula con ψ y c de la tabla.`,
       visc:'Amortiguamiento de la tabla de Holzer (ψ, c rel, c abs), pero cada acoplamiento se sustituye por un amortiguador viscoso fijo C = Σ(J·α²)·ω·ψ/(2π·(α₁ − α₂)²), ajustado en el modo del acoplamiento y recalculado en cada variante de rigidez (es lo que hace tu respuesta_lineal). Por encima de la frecuencia de ese modo amortigua más que el ψ real, en proporción Ω/ω, y por debajo, menos. El calor se calcula con ψ.'
     })[S.damp.frc] || 'Amortiguamiento de la tabla de Holzer (ψ, c rel, c abs). ψ entra como rigidez compleja k·(1 + i·ψ/2π): el par de amortiguamiento del acoplamiento es k·ψ/2π·Δθ, en cuadratura, a cualquier frecuencia. Es lo mismo que un viscoso c = k·ψ/(2π·Ω) recalculado para cada frecuencia de excitación Ω, que es como se comporta un elastómero (energía disipada por ciclo independiente de la frecuencia).'} ${ovrK() === 'rss' ? 'Overall √Σa²: no tiene en cuenta las fases entre órdenes.' : ovrK() === 'sum' ? 'Σ|a| supone que todas las órdenes coinciden en fase: es el límite superior.' : 'La síntesis suma las órdenes en el tiempo con sus fases y toma el pico.'} ${S.damp.tqm === 'elastic' ? 'Par elástico: el par, la tensión y el gear hammer se calculan con k·Δθ, sin el par del amortiguamiento, y el calor de ψ con la fórmula de Vulkan aplicada a ese par (× 4π²/(4π² + ψ²)), como en Octave.' : 'Par total: incluye el par del amortiguamiento de la conexión (k·ψ/2π·Δθ y c·Ω·Δθ, en cuadratura), que es el que soporta el componente; el calor se calcula con la energía disipada por ciclo.'} Con «Valores en» se añade bajo cada gráfico una tabla con el valor de cada curva en esas velocidades.</p></section>`;
   h += `<section class="panel"><h2>Resumen de comprobaciones (${esc(OVR[ovrK()])})</h2>${summaryHTML(keys)}<p class="note" style="margin-top:8px">Utilización: la mayor de τ/τC (IACS M68), par/T_KW, potencia/P_KV, par vibratorio/par medio (gear hammer) y ángulo eléctrico/límite. Pulsa una fila para ver sus curvas.${keys.some(k => !k.endsWith('|n')) ? ' En fallo de encendido las sociedades de clasificación suelen admitir otros límites y tiempos de paso: compáralo con la regla aplicable.' : ''}</p></section>`;
