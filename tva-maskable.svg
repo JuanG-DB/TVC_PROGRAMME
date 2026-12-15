@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e7d9c"/><stop offset="1" stop-color="#084a5e"/></linearGradient>
+    <linearGradient id="disc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfe3ea"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g transform="translate(71.7 75) scale(0.72)">
+  <g id="art" transform="translate(0 -12)">
+    <!-- eje -->
+    <rect x="70" y="318" width="372" height="20" rx="10" fill="#ffffff"/>
+    <!-- discos (volante, masa intermedia, masa pequeña) en perspectiva -->
+    <g fill="url(#disc)" stroke="#084a5e" stroke-width="6">
+      <path d="M118 210 h16 a30 118 0 0 1 0 236 h-16 a30 118 0 0 1 0 -236 z"/>
+      <ellipse cx="134" cy="328" rx="30" ry="118"/>
+      <path d="M244 248 h14 a24 80 0 0 1 0 160 h-14 a24 80 0 0 1 0 -160 z"/>
+      <ellipse cx="258" cy="328" rx="24" ry="80"/>
+      <path d="M366 274 h12 a19 54 0 0 1 0 108 h-12 a19 54 0 0 1 0 -108 z"/>
+      <ellipse cx="378" cy="328" rx="19" ry="54"/>
+    </g>
+    <!-- forma modal -->
+    <path d="M70 116 C 150 92, 200 118, 258 168 S 380 232, 442 214" stroke="#f3b340" stroke-width="20" fill="none" stroke-linecap="round"/>
+    <g fill="#f3b340" stroke="#084a5e" stroke-width="6">
+      <circle cx="134" cy="104" r="20"/><circle cx="258" cy="168" r="20"/><circle cx="378" cy="222" r="20"/>
+    </g>
+  </g>
+</g>
+</svg>

@@ -1,5 +1,35 @@
 # Cambios
 
+## 4.1 — 2026-12-15
+- Iconos con nombres nuevos (icons/tva-*.png, tva.svg) e «id» en el manifiesto, para que Edge y Chrome no sigan usando los iconos antiguos guardados en caché. Caché del sw.js v4.
+
+## 4.0 — 2026-12-15
+- Numeración de versiones: versión.subversión. La versión principal sube con los cambios importantes (interfaz, formato de los proyectos, resultados) y la subversión con funciones nuevas y correcciones (4.1, 4.2…).
+- Interfaz: las secciones pasan a un árbol en el panel izquierdo: Datos de entrada (Sistema, Excitación), Respuesta libre (Modos y frecuencias, Campbell), Respuesta forzada e Informe. Los grupos se pliegan pulsando su nombre.
+- Menús superiores. Archivo: Nuevo, Abrir… (Ctrl+O), Guardar (Ctrl+S), Guardar como… (Ctrl+Mayús+S), Directorio de trabajo… (antes «Carpeta…») y Cargar ejemplo. Ayuda: contenido completo (F1), acceso directo a cada apartado y «Acerca de…».
+- Icono nuevo de la aplicación: eje con tres discos y una forma modal (icons/ y favicon). sw.js pasa a la caché v3 para que se descarguen los iconos nuevos.
+
+## 3.48 — 2026-12-14
+- Modos: opción «Animación». Debajo de cada forma modal, las masas giran con la amplitud y la fase del modo (con variables de estado se ve el desfase entre masas). Pulsa la animación para pausarla.
+
+## 3.47 — 2026-12-14
+- Corregido: un modo de frecuencia muy baja (p. ej. un ventilador de gran inercia en una rama) podía tomarse por el de sólido rígido si en el modelo había una masa muy ligera unida con una rigidez muy alta; ahora solo es rígido el modo en el que todas las masas giran igual.
+
+## 3.46 — 2026-12-14
+- «Modos y frecuencias»: nuevo panel «Rigidez del damper a partir de una frecuencia natural», con tres métodos: frecuencia del damper del fabricante (k = J_anillo·ω²), sintonizado con el 1.er modo del cigüeñal sin damper, y frecuencia de un modo del sistema (iterativo, con aviso si cae en la zona en la que dos modos se separan). «Aplicar a la tabla» escribe la k.
+- Catálogo VULKAN MEGIFLEX B (19 tamaños × 3 rigideces) en los acoplamientos.
+
+## 3.45 — 2026-12-14
+- Desacoplamiento modal: por defecto, cada modo toma el ζ calculado por variables de estado (marcado VE). Se puede sustituir escribiendo el ζ del modo, eligiendo el modo del acoplamiento (ψ/4π) o indicando un ζ por defecto común; «Volver a variables de estado» lo restablece. Los proyectos anteriores conservan su criterio.
+
+## 3.44 — 2026-12-11
+- Informe: eje de la excitación «Tangential Pressure (MPa)».
+- Figuras del informe con márgenes ajustados al ancho real de los textos y la leyenda pegada al borde derecho: la zona de la gráfica es mayor con el mismo tamaño de figura.
+
+## 3.43 — 2026-12-11
+- sw.js: la aplicación instalada comprueba siempre si hay versión nueva (antes podía tardar hasta 10 minutos por la caché del navegador).
+- Presión tangencial de los armónicos (T_gas) y pme mostradas en MPa en la pestaña Excitación y en los informes (el cálculo no cambia).
+
 ## 3.42 — 2026-12-04
 - Informe Vulkan: marcadores (círculo, cuadrado, triángulos, rombo, aspa, cruz) en las curvas de cada armónico y en la leyenda, para distinguir colores parecidos.
 
