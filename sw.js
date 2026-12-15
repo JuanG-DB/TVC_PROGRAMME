@@ -1,8 +1,8 @@
 // Service worker: permite usar el programa sin conexión una vez instalado.
 // La página se pide primero a la red (así siempre se usa la última versión publicada)
 // y, si no hay conexión, se sirve la copia guardada. Cada vez se pregunta al servidor si hay versión nueva.
-const CACHE = 'vibraciones-torsionales-v2';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
+const CACHE = 'vibraciones-torsionales-v3';
+const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
