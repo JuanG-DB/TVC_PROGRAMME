@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<!-- Vibraciones torsionales · versión 4.1 · 2026-12-15 -->
+<!-- Vibraciones torsionales · versión 5.1 · 2026-12-15 -->
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="version" content="4.1">
+<meta name="version" content="5.1">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vibraciones torsionales</title>
 <meta name="theme-color" content="#0b6a86">
@@ -65,6 +65,13 @@ button.danger{color:var(--bad);border-color:var(--bad)}
 .menu .dd kbd{font:12px var(--f-body);color:var(--muted)}
 .menu .dd hr{border:none;border-top:1px solid var(--line);margin:4px 6px}
 .menu .dd .sub{font-size:12px;color:var(--muted);padding:6px 12px 2px}
+.menu .dd button:disabled{opacity:.45;cursor:default;background:none}
+dialog#dlg{border:1px solid var(--line);border-radius:10px;padding:0;background:var(--surface);color:var(--ink);width:min(920px,94vw);max-width:94vw;box-shadow:0 18px 48px rgba(0,0,0,.25)}
+dialog#dlg::backdrop{background:rgba(10,20,28,.38)}
+.dlgIn{padding:14px 18px 18px;max-height:86vh;overflow:auto}
+.dlgHd{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.dlgHd h2{margin:0;font-size:17px}
+section.panel.flash{box-shadow:0 0 0 3px var(--accent);transition:box-shadow .3s}
 /* árbol de secciones a la izquierda */
 .shell{display:grid;grid-template-columns:232px minmax(0,1fr);align-items:start}
 nav.tree{position:sticky;top:var(--hdr,100px);max-height:calc(100vh - var(--hdr,100px));overflow:auto;padding:12px 8px 16px 10px;border-right:1px solid var(--line);background:var(--surface);min-height:calc(100vh - var(--hdr,100px))}
@@ -234,7 +241,7 @@ textarea{font:13px/1.45 var(--f-body);padding:6px 8px;border:1px solid var(--lin
   <div class="bar">
     <div class="brand">
       <img src="" id="brandIcon" width="26" height="26" alt="" aria-hidden="true">
-      Vibraciones torsionales <span class="ver" title="Versión del programa">v4.1</span>
+      Vibraciones torsionales <span class="ver" title="Versión del programa">v5.1</span>
     </div>
     <nav class="menubar" id="menubar" aria-label="Menú">
       <div class="menu" data-menu="file">
@@ -248,6 +255,26 @@ textarea{font:13px/1.45 var(--f-body);padding:6px 8px;border:1px solid var(--lin
           <button id="btnDir" type="button" role="menuitem" title="Elegir el directorio de trabajo: los diálogos de abrir y guardar empiezan en él">Directorio de trabajo…</button>
           <hr>
           <button id="btnExample" type="button" role="menuitem" title="Sustituir los datos por el ejemplo">Cargar ejemplo</button>
+        </div>
+      </div>
+      <div class="menu" data-menu="edit">
+        <button type="button" class="mtop" aria-haspopup="true" aria-expanded="false">Editar</button>
+        <div class="dd" role="menu">
+          <button id="btnUndo" type="button" role="menuitem" title="Deshacer el último cambio del proyecto">Deshacer<kbd>Ctrl+Z</kbd></button>
+          <button id="btnRedo" type="button" role="menuitem" title="Rehacer el cambio deshecho">Rehacer<kbd>Ctrl+Y</kbd></button>
+          <hr>
+          <button id="btnPrefs" type="button" role="menuitem">Preferencias…</button>
+        </div>
+      </div>
+      <div class="menu" data-menu="tools">
+        <button type="button" class="mtop" aria-haspopup="true" aria-expanded="false">Herramientas</button>
+        <div class="dd" role="menu">
+          <button type="button" role="menuitem" data-tool="vk">Catálogo de acoplamientos VULKAN…</button>
+          <button type="button" role="menuitem" data-tool="fw">Ángulos de encendido…</button>
+          <button type="button" role="menuitem" data-tool="kfit">Rigidez del damper…</button>
+          <button type="button" role="menuitem" data-tool="calc">Calculadora de ejes y conversión de unidades…</button>
+          <hr>
+          <button type="button" role="menuitem" data-tool="ice">Cálculo en hielo</button>
         </div>
       </div>
       <div class="menu" data-menu="help">
@@ -269,6 +296,7 @@ textarea{font:13px/1.45 var(--f-body);padding:6px 8px;border:1px solid var(--lin
   <div class="tab" id="tab-modos" role="region" aria-label="Modos y frecuencias" hidden></div>
   <div class="tab" id="tab-campbell" role="region" aria-label="Campbell" hidden></div>
   <div class="tab" id="tab-respuesta" role="region" aria-label="Respuesta forzada" hidden></div>
+  <div class="tab" id="tab-hielo" role="region" aria-label="Cálculo en hielo" hidden></div>
   <div class="tab" id="tab-informe" role="region" aria-label="Informe" hidden></div>
   <div class="tab" id="tab-ayuda" role="region" aria-label="Ayuda" hidden></div>
 </main>
@@ -278,7 +306,7 @@ textarea{font:13px/1.45 var(--f-body);padding:6px 8px;border:1px solid var(--lin
 <h2>Ayuda</h2>
 <p>Esta sección explica qué calcula el programa, con qué hipótesis y cómo interpretar los resultados. Está pensada para los usuarios del programa y para aclarar dudas de clientes o sociedades de clasificación. Los métodos marcados como <b>«por defecto»</b> son los recomendados; el resto se mantienen para comparaciones y pruebas.</p>
 <nav class="helpToc"><b>Contenido:</b>
-<a href="#h-flujo">1. Flujo de trabajo</a> · <a href="#h-modelo">2. Modelo de masas</a> · <a href="#h-modos">3. Frecuencias y modos</a> · <a href="#h-amort">4. Amortiguamiento</a> · <a href="#h-metodos">5. Métodos de cálculo</a> · <a href="#h-exc">6. Excitación</a> · <a href="#h-forz">7. Respuesta forzada</a> · <a href="#h-lim">8. Comprobaciones y límites</a> · <a href="#h-casos">9. Casos de carga</a> · <a href="#h-sil">10. Acoplamientos de silicona</a> · <a href="#h-uso">11. Uso de la interfaz</a> · <a href="#h-faq">12. Preguntas frecuentes</a> · <a href="#h-ref">13. Referencias</a></nav>
+<a href="#h-flujo">1. Flujo de trabajo</a> · <a href="#h-modelo">2. Modelo de masas</a> · <a href="#h-modos">3. Frecuencias y modos</a> · <a href="#h-amort">4. Amortiguamiento</a> · <a href="#h-metodos">5. Métodos de cálculo</a> · <a href="#h-exc">6. Excitación</a> · <a href="#h-forz">7. Respuesta forzada</a> · <a href="#h-lim">8. Comprobaciones y límites</a> · <a href="#h-casos">9. Casos de carga</a> · <a href="#h-sil">10. Acoplamientos de silicona</a> · <a href="#h-uso">11. Uso de la interfaz</a> · <a href="#h-faq">12. Preguntas frecuentes</a> · <a href="#h-hielo">13. Cálculo en hielo</a> · <a href="#h-ref">14. Referencias</a></nav>
 
 <details id="h-flujo" open><summary>1. Flujo de trabajo</summary>
 <ol>
@@ -404,12 +432,27 @@ textarea{font:13px/1.45 var(--f-body);padding:6px 8px;border:1px solid var(--lin
 <p><b>¿Por qué el calor se suma y el par no?</b> El calor es energía y se suma en todas las órdenes; el par de cada orden tiene su propia frecuencia y se combinan como √Σa² (o con fases).</p>
 </details>
 
-<details id="h-ref"><summary>13. Referencias</summary>
+<details id="h-hielo"><summary>13. Cálculo en hielo</summary>
+<p>Comprobación del par transitorio por el fresado de un bloque de hielo, según BV NR467 Pt F, Ch 8, Sec 3 [1.4.4] (requisitos fino-suecos, FSICR, para ICE CLASS IA Super, IA, IB e IC). Es un cálculo aparte: no cambia los modos, el Campbell ni la respuesta forzada. Está deshabilitado por defecto: se habilita con la casilla de la sección y, mientras lo esté, se incluye en el informe (en los dos formatos; se recalcula al generarlo).</p>
+<ul>
+<li><b>Excitación</b>: cada impacto de pala es un semiseno Q(φ) = Cq·Qmax·sin(φ·180/αi) durante αi grados de giro de la hélice (Tab 8, casos 1 a 4; el caso 3 con dos bloques desfasados 360/2Z). Se suman las Z palas desfasadas 360/Z. El fresado dura NQ = 2·Hice vueltas, con rampas lineales de una vuelta al principio y al final. El par frena la hélice.</li>
+<li><b>Qmax</b>: fórmula de [1.4.4] a) (hélice abierta) o b) (en tobera), con n de tiro a punto fijo (Tab 7 si no se indica: 0,85·n nominal para FP con motor diésel; n nominal en el resto). Por defecto, constante en todo el rango; opcionalmente, con la velocidad de cada punto.</li>
+<li><b>Puntos</b>: MCR, tiro a punto fijo (FP) y las resonancias del orden de pala dentro del rango de servicio y hasta el 105 % de la nominal, más los que añadas.</li>
+<li><b>Modelo</b>: el mismo de masas y rigideces. El ψ de cada conexión se convierte en un amortiguamiento viscoso c = k·ψ/(2π·ω), con ω la del modo en el que esa conexión tiene más energía de deformación; los c relativos y absolutos y el amortiguamiento de la hélice se usan tal cual. Integración de Newmark (aceleración media, incondicionalmente estable) desde el reposo.</li>
+<li><b>Par total</b> en cada conexión = par medio (motor y hélice en equilibrio, en % del nominal) + respuesta estacionaria de las excitaciones armónicas del modelo (motor, motor eléctrico, hélice…; calculada como en la respuesta forzada) + transitorio del hielo. Se prueban varias fases entre el ciclo del motor y el primer impacto y se toma la más desfavorable, como piden las reglas para los motores diésel.</li>
+<li><b>Límites</b>: el par máximo admisible en el transitorio que indiques (T_Kmax de un VULKAN, 2,5·T_KN de un Geislinger Gesilco, el de un eje…). Se da también la estimación de [1.4.4] c) para líneas sin resonancia: Q_peak = Q_emax + Qmax·I_e/I_t.</li>
+<li><b>Hipótesis</b>: velocidad constante durante el fresado (sin caída de velocidad ni regulador) y sistema lineal (sin rigidez dependiente del par). El cálculo en el dominio de la frecuencia de [1.4.4] f) no está incluido.</li>
+</ul>
+</details>
+
+<details id="h-ref"><summary>14. Referencias</summary>
 <ul>
 <li>IACS UR M68, Dimensions of propulsion shafts and their permissible torsional vibration stresses.</li>
 <li>DNV Rules for Ships, Pt.4 Ch.2 (Rotating machinery, general) y Ch.3.</li>
 <li>Catálogos y notas técnicas de Vulkan Couplings (acoplamientos RATO, VULASTIK, VULKARDAN, MEGIFLEX B; cálculo de vibraciones torsionales).</li>
 <li>W. Ker Wilson, Practical Solution of Torsional Vibration Problems.</li>
+<li>Bureau Veritas NR467, Rules for the Classification of Steel Ships, Pt F, Ch 8, Sec 3 (ice class), julio de 2025.</li>
+<li>Y. A. Batrak, A. M. Serdjuchenko, A. I. Tarasenko, Calculation of propulsion shafting transient torsional vibration induced by ice impacts on the propeller blades.</li>
 <li>Nestorides, A Handbook on Torsional Vibration (BICERA).</li>
 </ul>
 </details>
@@ -421,7 +464,7 @@ textarea{font:13px/1.45 var(--f-body);padding:6px 8px;border:1px solid var(--lin
 
 <script>
 'use strict';
-const APP_VERSION = '4.1', APP_NAME = 'Vibraciones torsionales';
+const APP_VERSION = '5.1', APP_NAME = 'Vibraciones torsionales';
 /* ====================== utilidades ====================== */
 const PI = Math.PI, D2R = PI / 180, STORE = 'tv-holzer-v1';
 const $ = (s, el = document) => el.querySelector(s);
@@ -482,7 +525,7 @@ const LIGHT = {bg:'#edf1f3', surface:'#ffffff', ink:'#13202a', muted:'#5a6b78', 
 
 /* ====================== datos ====================== */
 const blankRow = (name = '', J = '') => ({name, J:String(J), ratio:'1', cAbs:'', cyl:false, fire:'', fireB:'', to:'', outTq:'', outSt:'', outPw:'', ldN:'', ldNB:'', ldF:'', ldFB:'', k:'', psi:'', cRel:'', dOut:'', dIn:'', uts:'', ck:'', tPerm:'', pKV:'', mat:'', tAmb:'', gh:'', tMean:'', cf:'', tLimSt:'', coupModel:'', kvOn:false, kvMode:'vk', kvPoly:'', kvTab:'', kvN1:'', kvN2:'', kvTkn:'', kvSF:'C', kvSFv:['1','0,77','0,62'], kvVk:[['10','','',''],['25','','',''],['50','','',''],['75','','',''],['100','','','']]});
-const SEC_DEF = {sistema:true, esquema:true, excitacion:true, frecuencias:true, formas:true, campbell:true, criticas:true, resumen:true, curvas:true, metodo:true, conclusiones:true};
+const SEC_DEF = {sistema:true, esquema:true, excitacion:true, frecuencias:true, formas:true, campbell:true, criticas:true, resumen:true, curvas:true, hielo:true, metodo:true, conclusiones:true};
 function defaultReport(){
   return {title:'Cálculo de vibraciones torsionales', client:'', ref:'', rev:'0', author:'', date:today(),
     scope:'Este informe presenta el cálculo de vibraciones torsionales del sistema descrito: frecuencias naturales, velocidades críticas y respuesta forzada, con su comprobación frente a los límites aplicables.',
@@ -530,12 +573,13 @@ function exampleState(){
     exc:[{type:'gen', lab:'', m:'12', o:'4', amp:'3,3', ph:'0', exp:'2'}], comps:[],
     damp:{zDef:'', zm:{}, cpMode:'', zSS:true, ssPsi:'eq', frc:'phys', ovr:'rss', tqm:'total', probe:'', v311:true},
     cases:CASES_DEFAULT(),
-    report:defaultReport()
+    report:defaultReport(),
+    ice:defIce()
   };
 }
 // Coeficientes por defecto de la presión tangencial en función de la pme (órdenes 0,5…12, motor de 4 tiempos): [a, a₀ (Pa), b, b₀ (Pa)]
 const PME_DEFAULT = [[2.8980E-01,4.0612E+04,-2.5785E-01,-5.9493E+04],[1.5479E-01,2.8463E+04,-5.1924E-01,-8.9077E+04],[2.8601E-02,2.5688E+04,-4.3722E-01,-1.3105E+05],[-4.3724E-02,2.9447E+04,-3.9595E-01,-1.3599E+05],[-6.5915E-02,1.8578E+04,-3.0477E-01,-1.3094E+05],[-7.2352E-02,1.8345E+04,-2.5404E-01,-1.1870E+05],[-8.3568E-02,1.2195E+04,-1.9650E-01,-1.0517E+05],[-7.7723E-02,8.2010E+03,-1.4821E-01,-9.4179E+04],[-7.2594E-02,2.3844E+03,-1.1079E-01,-8.0878E+04],[-6.0361E-02,3.8428E+02,-7.8229E-02,-7.0085E+04],[-5.1771E-02,-4.6252E+03,-5.8622E-02,-6.0684E+04],[-4.3972E-02,-6.3118E+03,-3.8030E-02,-5.0516E+04],[-3.4489E-02,-9.4853E+03,-2.5334E-02,-4.3431E+04],[-2.8036E-02,-1.0525E+04,-1.4510E-02,-3.5301E+04],[-2.0097E-02,-1.2130E+04,-6.7976E-03,-2.9910E+04],[-1.4849E-02,-1.2711E+04,-2.6103E-03,-2.3932E+04],[-1.0221E-02,-1.3045E+04,1.7707E-03,-1.9495E+04],[-6.0388E-03,-1.2946E+04,3.2508E-03,-1.5320E+04],[-3.3369E-03,-1.2533E+04,4.7040E-03,-1.1469E+04],[-5.9742E-04,-1.1897E+04,5.1615E-03,-8.8333E+03],[1.1356E-03,-1.1324E+04,4.8439E-03,-5.7978E+03],[2.5457E-03,-1.0314E+04,4.7309E-03,-3.8746E+03],[3.6545E-03,-9.7128E+03,3.9074E-03,-1.9149E+03],[3.9882E-03,-8.5416E+03,3.4123E-03,-6.4293E+02]];
-const fmtSci = v => String(v).replace('.', ',');
+const fmtSci = v => String(v).replace('.', DECC());
 function pmeDefaultInto(harm){
   return PME_DEFAULT.map((c, k) => {
     const o = 0.5 * (k + 1), h = harm.find(x => Math.abs(num(x.o) - o) < 1e-9) || {o:fmt(o, (k + 1) % 2 ? 1 : 0), v:'', vm:'', tA:'', tP:''};
@@ -584,13 +628,16 @@ function normalize(s){
   s.report.sec = Object.assign({}, SEC_DEF, s.report.sec || {});
   s.report.vk = Object.assign(defVK(), s.report.vk || {});
   if (!['own','vk'].includes(s.report.fmt)) s.report.fmt = 'own';
+  s.ice = Object.assign(defIce(), s.ice || {});
+  ['skip','extra'].forEach(k => { if (!Array.isArray(s.ice[k])) s.ice[k] = []; });
+  ['tq','lim'].forEach(k => { if (!s.ice[k] || typeof s.ice[k] !== 'object') s.ice[k] = {}; });
   return s;
 }
 function loadState(){
   try { const t = localStorage.getItem(STORE); if (t){ const s = JSON.parse(t); if (validState(s)) return normalize(s); } } catch (e) {}
   return exampleState();
 }
-function persist(){ try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
+function persist(){ const js = JSON.stringify(S); if (typeof undoTrack === 'function') undoTrack(js); try { localStorage.setItem(STORE, js); } catch (e) {} }
 
 let UI = {tab:'sistema', mode:0, mcalc:'und', mrows:1, mcols:1, var:'1|1', view:'matrix', rrows:2, rcols:2, mag:'', showLim:true, camp:{calc:'und', modes:null, orders:null}, conds:['n'], comp:'', show:'top', allCrit:false};
 try {
@@ -1207,7 +1254,7 @@ function loadFor(key){
 /* ---------- excitaciones agrupadas por orden (referidas al eje de referencia) ---------- */
 /* Excitaciones del motor eléctrico (múltiplos de la frecuencia de línea) y de la hélice (paso de pala),
    con amplitud en % del par nominal del motor T = P/ω, llevado al eje de la masa excitada. */
-const fmtS = v => String(+(+v).toFixed(4)).replace('.', ',');
+const fmtS = v => String(+(+v).toFixed(4)).replace('.', DECC());
 const tNomRef = E => E.power > 0 && E.nR > 0 ? E.power / (2 * PI * E.nR / 60) : NaN;   // kN·m en el eje de referencia
 const numList = t => String(t || '').split(/[;\s]+|,(?=\s)/).map(x => num(x)).filter(x => x > 0);
 // Amortiguamiento de la hélice (Archer): c = k·T/ω = k·P0·ω/ω0³ en el eje de la hélice, con T = T0·(ω/ω0)² (curva de la hélice).
@@ -1318,7 +1365,7 @@ function probeHTML(d){
   const L = probeList(R.E); if (!L.length) return '';
   const at = (pts, n) => { for (let i = 1; i < pts.length; i++){ const [x0, y0] = pts[i-1], [x1, y1] = pts[i]; if (n >= x0 - 1e-9 && n <= x1 + 1e-9) return x1 > x0 ? y0 + (y1 - y0) * (n - x0) / (x1 - x0) : y1; } return NaN; };
   const ser = d.series.filter(se => !se.dash || d.gh);
-  return `<div class="scroll" style="margin-top:6px"><table class="data"><thead><tr><th class="l">Curva (${esc(d.unit)})</th>${L.map(n => `<th>${fmt(n, 0)} rpm</th>`).join('')}</tr></thead><tbody>${ser.map(se => `<tr><td class="l txt">${esc(se.name)}</td>${L.map(n => { const v = at(se.pts, n); return `<td>${isFinite(v) ? v.toLocaleString('es-ES', {maximumSignificantDigits:5}) : '—'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return `<div class="scroll" style="margin-top:6px"><table class="data"><thead><tr><th class="l">Curva (${esc(d.unit)})</th>${L.map(n => `<th>${fmt(n, 0)} rpm</th>`).join('')}</tr></thead><tbody>${ser.map(se => `<tr><td class="l txt">${esc(se.name)}</td>${L.map(n => { const v = at(se.pts, n); return `<td>${isFinite(v) ? v.toLocaleString(NFL, {maximumSignificantDigits:5, useGrouping:false}) : '—'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 function speedGrid(E, modes, orders){
   const s = [];
@@ -1892,25 +1939,26 @@ async function cfgToPng(cfg, width, scale = 2){
 }
 
 /* ====================== interfaz ====================== */
-const TABS = [['sistema','Sistema'],['excitacion','Excitación'],['modos','Modos y frecuencias'],['campbell','Campbell'],['respuesta','Respuesta forzada'],['informe','Informe'],['ayuda','Ayuda']];
+const TABS = [['sistema','Sistema'],['excitacion','Excitación'],['modos','Modos y frecuencias'],['campbell','Campbell'],['respuesta','Respuesta forzada'],['hielo','Cálculo en hielo'],['informe','Informe'],['ayuda','Ayuda']];
 // Árbol de secciones (panel izquierdo): grupos plegables con sus páginas; «Ayuda» se abre desde el menú superior
 const TREE = [
   {g:'datos', t:'Datos de entrada', kids:['sistema', 'excitacion']},
   {g:'libre', t:'Respuesta libre', kids:['modos', 'campbell']},
   {k:'respuesta'},
+  {k:'hielo'},
   {k:'informe'}
 ];
 const TICO = {   // iconos de 16 px (trazo)
   datos:'<path d="M3 4h10M3 8h10M3 12h6"/>', libre:'<path d="M1.5 8c1.5-5 3-5 4.5 0s3 5 4.5 0 3-5 4 0"/>',
   sistema:'<circle cx="4" cy="8" r="2.6"/><circle cx="11.5" cy="8" r="1.8"/><path d="M1 8h14"/>', excitacion:'<path d="M2 13V9M5.5 13V4M9 13V7M12.5 13V10"/>',
   modos:'<path d="M2 11c2.5-8 5.5-8 6-3s3.5 5 6-3"/><circle cx="2" cy="11" r="1"/><circle cx="14" cy="5" r="1"/>', campbell:'<path d="M2 14V2M2 14h12M2 14l11-9M2 14l11-4.5"/><path d="M2 6.5h12" stroke-dasharray="2 2"/>',
-  respuesta:'<path d="M2 13c3 0 3.5-9 6-9s3 9 6 9"/><path d="M2 2v12h12"/>', informe:'<path d="M4 1.5h5.5L12.5 4.5V14.5h-8.5z"/><path d="M6 8h4.5M6 10.5h4.5M9.5 1.5v3h3"/>'
+  respuesta:'<path d="M2 13c3 0 3.5-9 6-9s3 9 6 9"/><path d="M2 2v12h12"/>', hielo:'<path d="M8 1.5v13M2.4 4.75l11.2 6.5M2.4 11.25l11.2-6.5M6.3 2.5 8 4.2l1.7-1.7M6.3 13.5 8 11.8l1.7 1.7"/>', informe:'<path d="M4 1.5h5.5L12.5 4.5V14.5h-8.5z"/><path d="M6 8h4.5M6 10.5h4.5M9.5 1.5v3h3"/>'
 };
 const tico = k => `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TICO[k] || ''}</svg>`;
 const tname = k => (TABS.find(t => t[0] === k) || [k, k])[1];
 function renderTabs(){
   const open = UI.tree || {};
-  const leaf = k => `<li><button type="button" data-tab="${k}" ${UI.tab === k ? 'aria-current="page"' : ''}>${tico(k)}${tname(k)}</button></li>`;
+  const leaf = k => `<li><button type="button" data-tab="${k}" ${UI.tab === k ? 'aria-current="page"' : ''} ${k === 'hielo' && !(S.ice && S.ice.on) ? 'style="opacity:.55" title="Deshabilitado"' : ''}>${tico(k)}${tname(k)}</button></li>`;
   $('#tabs').innerHTML = '<ul>' + TREE.map(n => n.k ? leaf(n.k) :
     `<li><button type="button" class="grp" data-grp="${n.g}" aria-expanded="${open[n.g] !== false}"><span class="car">▶</span>${tico(n.g)}${n.t}</button>${open[n.g] !== false ? `<ul>${n.kids.map(leaf).join('')}</ul>` : ''}</li>`).join('') + '</ul>';
   TABS.forEach(([k]) => { $('#tab-' + k).hidden = UI.tab !== k; });
@@ -1960,8 +2008,510 @@ window.addEventListener('keydown', e => {
   if (e.key === 'F1'){ e.preventDefault(); openHelp(''); }
   else if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'o'){ e.preventDefault(); $('#btnOpen').click(); }
 });
+/* ====================== preferencias, deshacer / rehacer, herramientas ====================== */
+const PREF_DEF = {theme:'auto', zoom:'100', dec:'punto'};
+let PREF = Object.assign({}, PREF_DEF);
+try { PREF = Object.assign(PREF, JSON.parse(localStorage.getItem(STORE + '-prefs') || '{}')); } catch (e){}
+function applyPrefs(){
+  const de = document.documentElement;
+  if (PREF.theme === 'light' || PREF.theme === 'dark') de.dataset.theme = PREF.theme; else delete de.dataset.theme;
+  const z = num(PREF.zoom); document.body.style.zoom = z > 0 && z !== 100 ? String(z / 100) : '';
+  NFL = PREF.dec === 'coma' ? 'es-ES' : 'en-GB';
+  decFixAll();
+}
+// Separador decimal en las casillas numéricas: se cambia solo lo que se ve (el programa lee coma o punto)
+function DECC(){ return String(NFL).startsWith('en') ? '.' : ','; }
+function decFixEl(el){
+  if (!el || el.tagName !== 'INPUT' || el.getAttribute('inputmode') !== 'decimal' || el === document.activeElement) return;
+  const v = el.value; if (!v) return;
+  const w = DECC() === '.' ? v.replace(/(\d),(?=\d)/g, '$1.') : v.replace(/(\d)\.(?=\d)/g, '$1,');
+  if (w !== v) el.value = w;
+}
+function decFixAll(root = document){ root.querySelectorAll('input[inputmode="decimal"]').forEach(decFixEl); }
+new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; if (n.tagName === 'INPUT') decFixEl(n); else if (n.querySelector) decFixAll(n); }))).observe(document.body, {childList:true, subtree:true});
+applyPrefs();
+// Ventana de diálogo genérica (preferencias y herramientas)
+function dlgOpen(title, html, mount){
+  let d = $('#dlg');
+  if (!d){
+    d = document.createElement('dialog'); d.id = 'dlg'; document.body.appendChild(d);
+    d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-dlgclose]')) d.close(); });
+  }
+  d.innerHTML = `<div class="dlgIn"><div class="dlgHd"><h2>${esc(title)}</h2><button type="button" class="rowbtn" data-dlgclose aria-label="Cerrar">×</button></div><div class="dlgBd">${html}</div></div>`;
+  if (!d.open) d.showModal();
+  if (mount) mount(d);
+  return d;
+}
+function prefDlg(){
+  const sel = (k, l, opts) => `<label class="field" for="pf-${k}">${l}<select id="pf-${k}" data-pf="${k}">${opts.map(([v, t]) => `<option value="${v}" ${String(PREF[k]) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
+  dlgOpen('Preferencias', `<div class="row edit">
+    ${sel('theme', 'Aspecto', [['auto','Automático (el del sistema)'],['light','Claro'],['dark','Oscuro']])}
+    ${sel('zoom', 'Tamaño del texto y de la interfaz', [['90','90 %'],['100','100 %'],['110','110 %'],['125','125 %'],['150','150 %']])}
+    ${sel('dec', 'Separador decimal', [['punto','Punto (1234.56)'],['coma','Coma (1234,56)']])}</div>
+    <p class="note" style="margin-top:10px">Las preferencias se guardan en este navegador y no forman parte del proyecto. El separador decimal se aplica a los resultados y a las casillas; al escribir puedes usar siempre coma o punto. El informe en inglés usa siempre el punto.</p>`, d => {
+    d.querySelector('.dlgBd').addEventListener('change', e => { const k = e.target.dataset.pf; if (!k) return; PREF[k] = e.target.value; try { localStorage.setItem(STORE + '-prefs', JSON.stringify(PREF)); } catch (er){} applyPrefs(); renderStatus(); renderActive(); });
+  });
+}
+// Deshacer / rehacer: instantáneas del proyecto (los cambios seguidos en menos de 0,8 s cuentan como uno)
+const UNDO = [], REDO = []; let undoSnap = null, undoT = 0, undoBusy = false;
+function undoTrack(js){
+  if (undoSnap === null){ undoSnap = js; return; }
+  if (js === undoSnap) return;
+  if (!undoBusy){
+    if (Date.now() - undoT > 800){ UNDO.push(undoSnap); if (UNDO.length > 60) UNDO.shift(); }
+    REDO.length = 0; undoT = Date.now();
+  }
+  undoSnap = js;
+}
+function undoReset(){ UNDO.length = 0; REDO.length = 0; undoSnap = JSON.stringify(S); undoT = 0; }
+function undoApply(from, to, what){
+  if (!from.length){ toast(`No hay nada que ${what}.`); return; }
+  to.push(JSON.stringify(S));
+  const snap = from.pop();
+  undoBusy = true;
+  try { S = normalize(JSON.parse(snap)); undoSnap = JSON.stringify(S); undoT = 0; init(true); }
+  finally { undoBusy = false; }
+  toast(what === 'deshacer' ? 'Deshecho el último cambio.' : 'Rehecho el cambio.');
+}
+const doUndo = () => undoApply(UNDO, REDO, 'deshacer');
+const doRedo = () => undoApply(REDO, UNDO, 'rehacer');
+function editMenuState(){ const u = $('#btnUndo'), r = $('#btnRedo'); if (u) u.disabled = !UNDO.length; if (r) r.disabled = !REDO.length; }
+window.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const k = e.key.toLowerCase(), t = e.target, txt = t && (t.isContentEditable || (t.tagName === 'INPUT' && !['checkbox','radio','button'].includes(t.type)) || t.tagName === 'TEXTAREA');
+  if (txt) return;   // en una casilla, el deshacer propio del navegador
+  if (k === 'z' && !e.shiftKey){ e.preventDefault(); doUndo(); }
+  else if (k === 'y' || (k === 'z' && e.shiftKey)){ e.preventDefault(); doRedo(); }
+});
+// Herramientas
+function goPanel(tab, sel, before){
+  if (before) before();
+  if (UI.tab !== tab) showTab(tab); else renderActive();
+  setTimeout(() => { const el = typeof sel === 'function' ? sel() : $(sel); if (!el) return; const p = el.closest('section.panel') || el; p.scrollIntoView({behavior:'smooth', block:'start'}); p.classList.add('flash'); setTimeout(() => p.classList.remove('flash'), 1600); }, 60);
+}
+function toolVk(){
+  const ser = UI.vkSer && VK_SER.includes(UI.vkSer) ? UI.vkSer : VK_SER[0];
+  const body = () => {
+    const s = UI.vkSer && VK_SER.includes(UI.vkSer) ? UI.vkSer : VK_SER[0], tmin = num(UI.vkTmin);
+    const L = vkList(s).map(vkObj).filter(e => !(tmin > 0) || e.tkn >= tmin);
+    return `<div class="scroll" style="max-height:55vh"><table class="data"><thead><tr><th class="l">Modelo</th><th class="l">Material</th><th>T_KN<span class="u">kN·m</span></th><th>T_KW<span class="u">kN·m</span></th><th>P_KV30<span class="u">kW</span></th><th>ψ</th><th>CTdyn<span class="u">kN·m/rad</span></th></tr></thead><tbody>${L.map(e => `<tr><td class="l txt">${esc(e.t)}</td><td class="l txt">${esc(MATN[e.m] || e.m)}</td><td>${fmtN(e.tkn)}</td><td>${fmtN(e.tkw)}</td><td>${fmtN(e.pkv)}</td><td>${fmtN(e.psi)}</td><td>${fmtN(e.ct)}</td></tr>`).join('') || '<tr><td class="l txt" colspan="7">Ningún modelo cumple el filtro.</td></tr>'}</tbody></table></div>`;
+  };
+  dlgOpen('Catálogo de acoplamientos VULKAN', `<div class="row edit"><label class="field" for="vkS">Serie<select id="vkS">${VK_SER.map(x => `<option ${x === ser ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
+    <label class="field" for="vkT">T_KN mínimo (kN·m)<input id="vkT" type="text" inputmode="decimal" value="${esc(UI.vkTmin || '')}" placeholder="todos" style="width:8em"></label>
+    <button type="button" id="vkGo" style="align-self:flex-end">Ir a Componentes</button></div><div id="vkTab" style="margin-top:10px">${body()}</div>
+    <p class="note" style="margin-top:8px">Solo consulta: el catálogo no cambia el modelo. Para usar un acoplamiento, añádelo en Sistema → Componentes («Añadir acoplamiento elástico») y pulsa «Aplicar a la tabla».</p>`, d => {
+    const upd = () => { UI.vkSer = $('#vkS').value; UI.vkTmin = $('#vkT').value; persistUI(); $('#vkTab').innerHTML = body(); };
+    $('#vkS').addEventListener('change', upd); $('#vkT').addEventListener('input', upd);
+    $('#vkGo').addEventListener('click', () => { d.close(); goPanel('sistema', () => $('#tab-sistema section.panel')); });
+  });
+}
+function toolCalc(){
+  dlgOpen('Calculadora de ejes y conversión de unidades', `<h3>Eje o disco macizo / hueco</h3>
+    <div class="row edit"><label class="field" for="tcD">Diámetro exterior (mm)<input id="tcD" data-tc type="text" inputmode="decimal" value="${esc(UI.tcD || '200')}"></label>
+    <label class="field" for="tcDi">Diámetro interior (mm)<input id="tcDi" data-tc type="text" inputmode="decimal" value="${esc(UI.tcDi || '0')}"></label>
+    <label class="field" for="tcL">Longitud (mm)<input id="tcL" data-tc type="text" inputmode="decimal" value="${esc(UI.tcL || '1000')}"></label>
+    <label class="field" for="tcG">G (GPa)<input id="tcG" data-tc type="text" inputmode="decimal" value="${esc(UI.tcG || '80')}"></label>
+    <label class="field" for="tcR">Densidad (kg/m³)<input id="tcR" data-tc type="text" inputmode="decimal" value="${esc(UI.tcR || '7850')}"></label></div>
+    <p class="note" id="tcOut" style="margin-top:8px"></p>
+    <h3 style="margin-top:14px">Conversión de unidades</h3>
+    <div class="row edit"><label class="field" for="cvJ">Inercia<input id="cvJ" data-tc type="text" inputmode="decimal" value="${esc(UI.cvJ || '')}" placeholder="valor"></label>
+    <label class="field" for="cvJu">en<select id="cvJu" data-tc>${[['gd2','GD² (kg·m²)'],['kgfms2','kgf·m·s²'],['kgcm2','kg·cm²'],['lbft2','lb·ft²'],['kgm2','kg·m²']].map(([v, t]) => `<option value="${v}" ${UI.cvJu === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+    <label class="field" for="cvK">Rigidez<input id="cvK" data-tc type="text" inputmode="decimal" value="${esc(UI.cvK || '')}" placeholder="valor"></label>
+    <label class="field" for="cvKu">en<select id="cvKu" data-tc>${[['kgfm','kgf·m/rad'],['nmdeg','N·m/°'],['knm','kN·m/rad'],['lbft','lbf·ft/rad'],['mnm','MN·m/rad']].map(([v, t]) => `<option value="${v}" ${UI.cvKu === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+    <label class="field" for="cvF">Frecuencia<input id="cvF" data-tc type="text" inputmode="decimal" value="${esc(UI.cvF || '')}" placeholder="valor"></label>
+    <label class="field" for="cvFu">en<select id="cvFu" data-tc>${[['hz','Hz'],['cpm','cpm (rpm)'],['rad','rad/s']].map(([v, t]) => `<option value="${v}" ${UI.cvFu === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
+    <p class="note" id="cvOut" style="margin-top:8px"></p>`, d => {
+    const g = id => num($('#' + id).value);
+    const upd = () => {
+      ['tcD','tcDi','tcL','tcG','tcR','cvJ','cvK','cvF','cvJu','cvKu','cvFu'].forEach(id => { UI[id] = $('#' + id).value; }); persistUI();
+      const D = g('tcD') / 1000, Di = (g('tcDi') || 0) / 1000, L = g('tcL') / 1000, G = g('tcG') * 1e9, rho = g('tcR');
+      if (D > 0 && Di >= 0 && Di < D && L > 0){
+        const Ip = PI * (D ** 4 - Di ** 4) / 32;
+        $('#tcOut').innerHTML = `I_p = ${fmtG(Ip * 1e12)} mm⁴ · <b>k = G·I_p/L = ${G > 0 ? fmtG(G * Ip / L / 1e6) : '—'} MN·m/rad</b> · <b>J = ρ·I_p·L = ${rho > 0 ? fmtG(rho * Ip * L) : '—'} kg·m²</b> · masa ${rho > 0 ? fmtG(rho * PI * (D * D - Di * Di) / 4 * L) : '—'} kg · τ por cada kN·m = 16·D/(π·(D⁴ − d⁴)) = ${fmtG(16 * D / (PI * (D ** 4 - Di ** 4)) * 1e3 / 1e6)} MPa`;
+      } else $('#tcOut').textContent = 'Indica diámetros (el interior menor que el exterior) y longitud.';
+      const out = [];
+      const vJ = g('cvJ'); if (isFinite(vJ)){ const f = {gd2:0.25, kgfms2:9.80665, kgcm2:1e-4, lbft2:0.0421401, kgm2:1}[$('#cvJu').value]; out.push(`Inercia: <b>${fmtG(vJ * f)} kg·m²</b>${$('#cvJu').value === 'gd2' ? ' (J = GD²/4)' : ''}`); }
+      const vK = g('cvK'); if (isFinite(vK)){ const f = {kgfm:9.80665e-6, nmdeg:180 / PI * 1e-6, knm:1e-3, lbft:1.35582e-6, mnm:1}[$('#cvKu').value]; out.push(`Rigidez: <b>${fmtG(vK * f)} MN·m/rad</b> = ${fmtG(vK * f * 1e3)} kN·m/rad`); }
+      const vF = g('cvF'); if (isFinite(vF)){ const hz = {hz:1, cpm:1 / 60, rad:1 / (2 * PI)}[$('#cvFu').value] * vF; out.push(`Frecuencia: <b>${fmtG(hz)} Hz</b> = ${fmtG(hz * 60)} cpm = ${fmtG(hz * 2 * PI)} rad/s`); }
+      $('#cvOut').innerHTML = out.join('<br>') || 'Escribe un valor para convertirlo.';
+    };
+    d.querySelector('.dlgBd').addEventListener('input', upd); d.querySelector('.dlgBd').addEventListener('change', upd); upd();
+  });
+}
+function runTool(k){
+  if (k === 'vk') toolVk();
+  else if (k === 'calc') toolCalc();
+  else if (k === 'fw'){
+    if (!S.eng.driver.startsWith('diesel')){ toast('Los ángulos de encendido solo se usan con un motor de combustión (Sistema → Accionamiento).'); return; }
+    goPanel('sistema', '#fwBox', () => { UI.fwOpen = true; persistUI(); });
+    setTimeout(() => { const b = $('#fwBox'); if (b) b.open = true; }, 80);
+  }
+  else if (k === 'kfit'){ if (!R || R.errors.length){ toast('Completa antes el modelo (Sistema).'); return; } goPanel('modos', '#kfMeth'); }
+  else if (k === 'ice') showTab('hielo');
+  else if (k === 'ice-q') goPanel('hielo', '#iceData');
+}
+
+/* ====================== cálculo en hielo (dominio del tiempo) ======================
+   BV NR467 Pt F Ch 8 Sec 3 [1.4.4] (reglas fino-suecas, FSICR): secuencia de impactos de semiseno de una pala
+   Q(φ) = Cq·Qmax·sin(φ·180/αi) para 0 ≤ φ ≤ αi (Tab 8), suma de las Z palas desfasadas 360/Z, NQ = 2·Hice vueltas con rampas
+   lineales de una vuelta al principio y al final. Modelo lineal: respuesta = par medio + respuesta estacionaria de las
+   excitaciones armónicas del modelo (motor, etc., en el dominio de la frecuencia) + transitorio del hielo desde el reposo
+   (Newmark, aceleración media, con el ψ de cada conexión como c viscoso equivalente en la frecuencia del modo en que trabaja).
+   Sin caída de velocidad ni regulador (velocidad constante durante el fresado). */
+const ICE_CLS = {IAS:['IA Super', 1.75], IA:['IA', 1.5], IB:['IB', 1.2], IC:['IC', 1.0]};
+const ICE_T8 = [
+  {cq:0.75, a:{3:90, 4:90, 5:72, 6:60}, bl:1},
+  {cq:1.0, a:{3:135, 4:135, 5:135, 6:135}, bl:1},
+  {cq:0.5, a:{3:45, 4:45, 5:36, 6:30}, bl:2},
+  {cq:0.5, a:{3:45, 4:45, 5:36, 6:30}, bl:1}];
+const iceCaseName = k => `Caso ${k + 1} · ${ICE_T8[k].bl > 1 ? 'dos bloques' : 'un bloque'} (Cq ${fmt(ICE_T8[k].cq, 2)})`;
+const iceAlpha = (c, z) => ICE_T8[c].a[z] || (z < 3 ? ICE_T8[c].a[3] : ICE_T8[c].a[6]);
+const defIce = () => ({on:false, cls:'IA', hice:'', D:'', d:'', P07:'', z:'', m:'', duct:'open', pType:'FP', drv:'', nBol:'', qMode:'const', skip:[], tq:{}, extra:[], var:'1|1', harm:'1', nPh:'24', after:'2', conns:null, lim:{}});
+function iceCtx(){
+  const I = S.ice, E = R.E, M = R.M, pc = S.comps.find(c => c.kind === 'prop'), err = [];
+  const z = Math.round(num(I.z) > 0 ? num(I.z) : (pc ? num(pc.z) : NaN));
+  const mS = String(I.m).trim() !== '' ? I.m : (pc && String(pc.m).trim() !== '' ? pc.m : String(iceGuessM()));
+  const m = num(mS);
+  const H = num(I.hice) > 0 ? num(I.hice) : (ICE_CLS[I.cls] || ICE_CLS.IA)[1];
+  const D = num(I.D), d = num(I.d) >= 0 ? num(I.d) : 0, P = num(I.P07);
+  if (!(z >= 2)) err.push('Indica el número de palas Z (o añade la hélice en Sistema → Componentes).');
+  if (!(Number.isInteger(m) && m >= 0 && m < M.N)) err.push('Elige la masa de la hélice.');
+  if (!(D > 0)) err.push('Indica el diámetro de la hélice D.');
+  if (!(P > 0)) err.push('Indica el paso P0,7.');
+  if (D > 0 && !(d < D)) err.push('El diámetro del núcleo debe ser menor que el de la hélice.');
+  const rp = Number.isInteger(m) && M.r[m] > 0 ? M.r[m] : 1;
+  const drv = I.drv || (E.diesel ? 'diesel' : E.driver === 'electric' ? 'electric' : 'turbine');
+  const nNomP = E.nR * rp, nBolP = num(I.nBol) > 0 ? num(I.nBol) : (I.pType === 'FP' && drv === 'diesel' ? 0.85 : 1) * nNomP;
+  const duct = I.duct === 'duct';
+  // Qmax (kN·m) con n en rev/s y D, d, P0,7, Hice en m
+  const qmax = nP => { const n = nP / 60, a = duct ? [7.7, 14.6] : [10.9, 20.7], b = (1 - d / D) * Math.pow(P / D, 0.16) * Math.pow(n * D, 0.17);
+    return D <= 1.8 * H ? a[0] * b * D ** 3 : a[1] * b * D ** 1.9 * H ** 1.1; };
+  return {z, m, H, D, d, P, rp, drv, duct, nNomP, nBolP, NQ:2 * H, qmax, err, qBol:err.length ? NaN : qmax(nBolP), qNom:err.length ? NaN : qmax(nNomP)};
+}
+function iceGuessM(){ const k = R.M.names.findIndex(n => /h[eé]lice|propel/i.test(n)); return k >= 0 ? k : R.M.N - 1; }
+function iceVar(){ const L = varList(); return L.find(v => v.key === S.ice.var) || L[0]; }
+function icePoints(X){
+  const E = R.E, V = iceVar(), I = S.ice, pts = [], tqOf = (k, def) => { const v = num((I.tq || {})[k]); return v >= 0 ? v : def; };
+  pts.push({key:'mcr', lab:'MCR (velocidad nominal)', n:E.nR, tq:tqOf('mcr', 100)});
+  if (I.pType === 'FP') pts.push({key:'bol', lab:'Tiro a punto fijo (bollard)', n:X.nBolP / X.rp, tq:tqOf('bol', 100)});
+  if (X.z >= 2) V.modes.filter(md => !md.rigid).forEach(md => {
+    const n = 60 * md.f / (X.z * X.rp);
+    if (n >= E.nMin - 1e-9 && n <= 1.05 * E.nR + 1e-9) pts.push({key:'r' + md.num, lab:`Resonancia del orden de pala con el modo ${md.num} (${fmt(md.f, 1)} Hz)`, n, tq:tqOf('r' + md.num, lawF(n) * 100), res:true});
+  });
+  (I.extra || []).forEach((x, i) => { const n = num(x.n); pts.push({key:'x' + i, lab:x.lab || 'Punto manual', n, tq:num(x.tq) >= 0 ? num(x.tq) : (n > 0 ? lawF(n) * 100 : NaN), manual:true, ix:i}); });
+  return pts.map(p => Object.assign(p, {on:!(I.skip || []).includes(p.key) && p.n > 0}));
+}
+// Masas al otro lado de la conexión c (lado b), quitando esa conexión del árbol
+function iceSideB(M, c){
+  const adj = Array.from({length:M.N}, () => []);
+  M.conns.forEach((cn, ix) => { if (ix !== c){ adj[cn.a].push(cn.b); adj[cn.b].push(cn.a); } });
+  const seen = new Set([M.conns[c].b]), st = [M.conns[c].b];
+  while (st.length){ const v = st.pop(); adj[v].forEach(w => { if (!seen.has(w)){ seen.add(w); st.push(w); } }); }
+  return seen;
+}
+const iceEng = () => { const L = cylList(); return L.length ? L[0].i : 0; };
+// Conexiones a comprobar por defecto: acoplamientos (con ψ) y la que llega a la hélice
+function iceDefConns(X){
+  const M = R.M, L = [];
+  M.conns.forEach((cn, ix) => { if (cn.cp || cn.eta > 0) L.push(ix); });
+  const ip = M.conns.findIndex(cn => cn.a === X.m || cn.b === X.m);
+  if (ip >= 0 && !L.includes(ip)) L.push(ip);
+  return L;
+}
+function iceConns(X){ const I = S.ice; return (Array.isArray(I.conns) ? I.conns : iceDefConns(X)).filter(c => c >= 0 && c < R.M.conns.length); }
+// Datos de cada conexión: lado de la hélice, par medio nominal, inercia del lado del motor
+function iceConnInfo(X, c){
+  const M = R.M, cn = M.conns[c], B = iceSideB(M, c), e0 = iceEng();
+  const propB = B.has(X.m), engB = B.has(e0), path = propB !== engB;
+  const sgn = propB ? 1 : -1;   // par positivo = de a hacia b
+  const t0 = num(S.rows[cn.a].tMean) > 0 ? num(S.rows[cn.a].tMean) : (path ? ghT0(cn) : 0);
+  let Jt = 0, Je = 0; for (let i = 0; i < M.N; i++){ Jt += M.J[i]; if (B.has(i) !== propB) Je += M.J[i]; }
+  return {c, cn, path, sgn, t0:isFinite(t0) ? t0 : 0, Ie:Je, It:Jt};
+}
+function iceLim(c){
+  const l = (S.ice.lim || {})[c] || {}, v = num(l.v);
+  if (l.t === 'gs') return v > 0 ? {v:2.5 * v, txt:`${fmt(2.5, 1)}·T_KN = ${fmtG(2.5 * v)}`} : null;
+  if (l.t === 'man') return v > 0 ? {v, txt:fmtG(v)} : null;
+  return null;
+}
+// pulsación de referencia para el ψ de cada conexión: la del modo con más energía de deformación en ella
+function iceCw(V){
+  if (V.iceW) return V.iceW;
+  const M = V.M, el = V.modes.filter(m => !m.rigid);
+  const tot = el.map(md => M.conns.reduce((s, c2) => { const d = md.phi[c2.a] - md.phi[c2.b]; return s + c2.k * d * d; }, 0));
+  return (V.iceW = M.conns.map(cn => { let best = 0, bw = NaN; el.forEach((md, j) => { const d = md.phi[cn.a] - md.phi[cn.b], s = tot[j] > 0 ? cn.k * d * d / tot[j] : 0; if (s > best){ best = s; bw = md.w; } }); return bw; }));
+}
+function iceQ(phi, ci, X){   // par de hielo (por unidad de Qmax) con la hélice en el ángulo φ (°) desde el primer impacto
+  const end = X.NQ * 360; if (phi < 0 || phi > end) return 0;
+  const cs = ICE_T8[ci], al = iceAlpha(ci, X.z), Z = X.z, ramp = Math.max(0, Math.min(1, phi / 360, (end - phi) / 360));
+  let q = 0;
+  for (let bl = 0; bl < cs.bl; bl++) for (let b = 0; b < Z; b++){
+    const a = phi - b * 360 / Z - bl * 180 / Z; if (a < 0) continue;
+    const r = a % 360; if (r < al) q += Math.sin(PI * r / al);
+  }
+  return cs.cq * ramp * q;
+}
+function luDec(A, n){
+  const piv = new Int32Array(n);
+  for (let k = 0; k < n; k++){
+    let p = k, mx = Math.abs(A[k * n + k]); for (let i = k + 1; i < n; i++){ const v = Math.abs(A[i * n + k]); if (v > mx){ mx = v; p = i; } }
+    piv[k] = p; if (p !== k) for (let j = 0; j < n; j++){ const t = A[k * n + j]; A[k * n + j] = A[p * n + j]; A[p * n + j] = t; }
+    const d = A[k * n + k]; if (d === 0) throw new Error('Matriz singular en la integración.');
+    for (let i = k + 1; i < n; i++){ const f = (A[i * n + k] /= d); if (f) for (let j = k + 1; j < n; j++) A[i * n + j] -= f * A[k * n + j]; }
+  }
+  return piv;
+}
+function luSol(A, piv, b, n){
+  for (let k = 0; k < n; k++){ const p = piv[k]; if (p !== k){ const t = b[k]; b[k] = b[p]; b[p] = t; } for (let i = k + 1; i < n; i++) b[i] -= A[i * n + k] * b[k]; }
+  for (let i = n - 1; i >= 0; i--){ let s = b[i]; for (let j = i + 1; j < n; j++) s -= A[i * n + j] * x0(b, j); b[i] = s / A[i * n + i]; }
+  function x0(v, j){ return v[j]; }
+  return b;
+}
+// reduce una serie a ≤ 2·nb puntos conservando máximos y mínimos de cada tramo
+function iceDec(t0, dt, v, nb = 900){
+  const n = v.length, out = []; if (!n) return out;
+  const w = Math.max(1, Math.ceil(n / nb));
+  for (let s = 0; s < n; s += w){
+    let im = s, iM = s; for (let j = s; j < Math.min(n, s + w); j++){ if (v[j] < v[im]) im = j; if (v[j] > v[iM]) iM = j; }
+    const a = Math.min(im, iM), b = Math.max(im, iM);
+    out.push([t0 + a * dt, v[a]]); if (b !== a) out.push([t0 + b * dt, v[b]]);
+  }
+  return out;
+}
+function iceRun(){
+  const X = iceCtx(); if (X.err.length) throw new Error(X.err.join(' '));
+  const E = R.E, V = iceVar(), M = V.M, N = M.N, I = S.ice;
+  const pts = icePoints(X).filter(p => p.on), conns = iceConns(X);
+  if (!pts.length) throw new Error('No hay ningún punto de cálculo activo.');
+  if (!conns.length) throw new Error('Marca al menos una conexión para comprobar.');
+  const info = conns.map(c => iceConnInfo(X, c)), cw = iceCw(V), after = Math.max(0, num(I.after) >= 0 ? num(I.after) : 2);
+  const fMax = Math.max(1, ...V.modes.filter(m => !m.rigid).map(m => m.f));
+  const harm = I.harm !== '0' && R.orders && R.orders.length, nPh = harm ? Math.max(1, Math.min(72, Math.round(num(I.nPh) || 24))) : 1;
+  const MR = harm ? (() => { const p = VW; VW = V; try { return respModel(V); } finally { VW = p; } })() : null;
+  const res = {X, V, pts, conns, info, cases:ICE_T8.map((c, k) => iceCaseName(k)), runs:[], nPh, harm};
+  pts.forEach(pt => {
+    const n = pt.n, np = n * X.rp, qm = I.qMode === 'speed' ? X.qmax(np) : X.qBol, Om = 2 * PI * n / 60;
+    // matrices (eje de referencia, N·m)
+    const K = new Float64Array(N * N), C = new Float64Array(N * N), kc = [], cc = [];
+    const add = (A, a, b, v) => { A[a * N + a] += v; A[b * N + b] += v; A[a * N + b] -= v; A[b * N + a] -= v; };
+    M.conns.forEach((cn, ix) => { const k = kAt(cn, n, 1), c = cn.cr + (cn.eta > 0 && cw[ix] > 0 ? k * cn.eta / cw[ix] : 0); kc.push(k); cc.push(c); add(K, cn.a, cn.b, k); add(C, cn.a, cn.b, c); });
+    for (let i = 0; i < N; i++) C[i * N + i] += M.ca[i];
+    propDamp(n).forEach(pd => { C[pd.i * N + pd.i] += pd.c; });
+    // paso de tiempo: ≥ 40 puntos en el impacto más corto y ≥ 25 por periodo de los modos que puede excitar
+    const alMin = Math.min(...ICE_T8.map((c, i) => iceAlpha(i, X.z))), tau = alMin / (6 * np);
+    let dt = Math.min(tau / 40, 1 / (25 * Math.min(fMax, 3 / tau)));
+    const Tcyc = (E.type === 4 ? 2 : 1) * 60 / n, L = Math.ceil(Tcyc / dt); dt = Tcyc / L;
+    const Trev = 60 / np, Ns = Math.ceil((X.NQ + after) * Trev / dt), Npre = Math.round(0.5 * Trev / dt);
+    if (Ns > 600000) throw new Error(`Demasiados pasos de tiempo a ${fmt(n, 0)} rpm (${Ns}).`);
+    // respuesta estacionaria de las excitaciones armónicas (fasores por orden) → una tabla periódica (órdenes del ciclo) y el resto directo
+    const Eper = info.map(() => new Float64Array(L)), Enon = info.map(() => new Float64Array(Npre + Ns + 1));
+    if (harm){
+      const lf = lawF(n), kL = lf > 0 ? pt.tq / 100 / lf : 1;
+      const ords = R.orders.map(q => Object.assign({}, q, {terms:q.terms.map(t => t.law ? Object.assign({}, t, {amp:t.amp * kL}) : t)}));
+      const p0 = VW; VW = V; let fr; try { fr = forced(MR, ords, [n], E.nR); } finally { VW = p0; }
+      ords.forEach((q, qi) => {
+        const Q = fr.tq[qi], w = q.o * Om;
+        info.forEach((f, ci) => {
+          const s = 1 / M.r[f.cn.a] / 1e3, re = Q[2 * f.c] * s, im = Q[2 * f.c + 1] * s;
+          if (q.comm){ const A = Eper[ci]; for (let k = 0; k < L; k++){ const a = w * k * dt; A[k] += re * Math.cos(a) - im * Math.sin(a); } }
+          else { const A = Enon[ci]; for (let j = 0; j < A.length; j++){ const a = w * (j - Npre) * dt; A[j] += re * Math.cos(a) - im * Math.sin(a); } }
+        });
+      });
+    }
+    // Newmark (aceleración media), desde el reposo
+    const a0 = 4 / (dt * dt), a1 = 2 / dt, Ke = new Float64Array(N * N);
+    for (let i = 0; i < N * N; i++) Ke[i] = K[i] + a1 * C[i];
+    for (let i = 0; i < N; i++) Ke[i * N + i] += a0 * M.J[i];
+    const piv = luDec(Ke, N);
+    const run = {pt, qm, np, dt, Ns, Npre, L, cases:[]};
+    ICE_T8.forEach((cs, ci) => {
+      const u = new Float64Array(N), v = new Float64Array(N), ac = new Float64Array(N), rhs = new Float64Array(N), w1 = new Float64Array(N);
+      const Ti = info.map(() => new Float64Array(Ns + 1)), Qi = new Float64Array(Ns + 1);
+      for (let j = 1; j <= Ns; j++){
+        const q = iceQ(360 * np / 60 * j * dt, ci, X) * qm; Qi[j] = q;
+        for (let i = 0; i < N; i++){ rhs[i] = M.J[i] * (a0 * u[i] + 4 / dt * v[i] + ac[i]); w1[i] = a1 * u[i] + v[i]; }
+        rhs[X.m] -= q * 1e3 * X.rp;   // par del hielo (frena la hélice), reducido al eje de referencia
+        for (let i = 0; i < N; i++){ let s = 0; const o = i * N; for (let k = 0; k < N; k++) s += C[o + k] * w1[k]; rhs[i] += s; }
+        luSol(Ke, piv, rhs, N);
+        for (let i = 0; i < N; i++){ const an = a0 * (rhs[i] - u[i]) - 4 / dt * v[i] - ac[i]; v[i] += dt / 2 * (ac[i] + an); ac[i] = an; u[i] = rhs[i]; }
+        info.forEach((f, k) => { const a = f.cn.a, b = f.cn.b; Ti[k][j] = (kc[f.c] * (u[a] - u[b]) + cc[f.c] * (v[a] - v[b])) / M.r[a] / 1e3; });
+      }
+      // fase motor–hielo más desfavorable para cada conexión
+      const out = info.map((f, k) => {
+        const tm = f.sgn * f.t0 * pt.tq / 100;
+        let best = null;
+        for (let p = 0; p < nPh; p++){
+          const sh = Math.round(p * L / nPh); let mx = -Infinity, mn = Infinity;
+          for (let j = -Npre; j <= Ns; j++){ const val = tm + (j > 0 ? Ti[k][j] : 0) + Eper[k][(((j + sh) % L) + L) % L] + Enon[k][j + Npre]; if (val > mx) mx = val; if (val < mn) mn = val; }
+          const pk = Math.max(Math.abs(mx), Math.abs(mn));
+          if (!best || pk > best.pk) best = {pk, mx, mn, sh};
+        }
+        const ser = new Float64Array(Npre + Ns + 1);
+        for (let j = -Npre; j <= Ns; j++) ser[j + Npre] = tm + (j > 0 ? Ti[k][j] : 0) + Eper[k][(((j + best.sh) % L) + L) % L] + Enon[k][j + Npre];
+        return {pk:best.pk, mx:best.mx, mn:best.mn, tm, ph:(best.sh * dt * Om / D2R) % (E.type === 4 ? 720 : 360), ser:iceDec(-Npre * dt, dt, ser)};
+      });
+      const qs = new Float64Array(Npre + Ns + 1); for (let j = 0; j <= Ns; j++) qs[j + Npre] = Qi[j];
+      run.cases.push({conns:out, ice:iceDec(-Npre * dt, dt, qs), qPk:Math.max(...Qi)});
+    });
+    res.runs.push(run);
+  });
+  return res;
+}
+function iceHTML(){
+  const I = S.ice, X = iceCtx(), E = R.E, M = R.M;
+  const inp = (k, l, w = '7em', ph = '') => `<label class="field" for="ice-${k}">${l}<input id="ice-${k}" type="text" inputmode="decimal" data-ice="${k}" value="${esc(I[k] ?? '')}" placeholder="${esc(ph)}" style="width:${w}"></label>`;
+  const sel = (k, l, opts) => `<label class="field" for="ice-${k}">${l}<select id="ice-${k}" data-ice="${k}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(I[k]) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+  const pc = S.comps.find(c => c.kind === 'prop');
+  let h = `<section class="panel" id="iceData"><h2>Hélice y clase de hielo</h2>
+  <p class="note">Cálculo transitorio en el dominio del tiempo del fresado de un bloque de hielo por la hélice, según BV NR467 Pt F, Ch 8, Sec 3 [1.4.4] (reglas fino-suecas FSICR; clases ICE CLASS IA Super, IA, IB, IC). No cambia ningún otro cálculo del programa.</p>
+  <div class="row edit" style="margin-top:8px">
+    ${sel('cls', 'Clase de hielo', Object.entries(ICE_CLS).map(([k, v]) => [k, `ICE CLASS ${v[0]} (Hice = ${fmt(v[1], 2)} m)`]))}
+    ${inp('hice', 'Hice (m)', '6em', fmt((ICE_CLS[I.cls] || ICE_CLS.IA)[1], 2))}
+    ${sel('pType', 'Hélice', [['FP','Paso fijo (FP)'],['CP','Paso controlable (CP)']])}
+    ${sel('duct', 'Tipo', [['open','Abierta'],['duct','En tobera']])}
+    ${sel('drv', 'Accionamiento', [['', `Según el modelo (${E.diesel ? 'motor diésel' : E.driver === 'electric' ? 'motor eléctrico' : 'turbina u otro'})`],['diesel','Motor diésel'],['electric','Motor eléctrico'],['turbine','Turbina']])}</div>
+  <div class="row edit" style="margin-top:8px">
+    ${inp('D', 'Diámetro D (m)')}${inp('d', 'Diámetro del núcleo d (m)')}${inp('P07', 'Paso P0,7 (m)', '7em')}
+    ${inp('z', 'Nº de palas Z', '5em', pc && num(pc.z) > 0 ? String(pc.z) : '')}
+    <label class="field" for="ice-m">Masa de la hélice<select id="ice-m" data-ice="m"><option value="">${pc && String(pc.m).trim() !== '' && S.rows[num(pc.m)] ? 'Según el componente Hélice (' + (num(pc.m) + 1) + '. ' + esc(S.rows[num(pc.m)].name || '') + ')' : 'Automática: ' + (iceGuessM() + 1) + '. ' + esc(M.names[iceGuessM()])}</option>${S.rows.map((r, j) => `<option value="${j}" ${String(I.m) === String(j) ? 'selected' : ''}>${j + 1}. ${esc(r.name || '')}</option>`).join('')}</select></label>
+    ${inp('nBol', 'n hélice a punto fijo (rpm)', '8em', isFinite(X.nBolP) ? fmt(X.nBolP, 1) : '')}
+    ${sel('qMode', 'Qmax', [['const','Constante, con n a punto fijo (por defecto)'],['speed','Con la velocidad de cada punto']])}</div>`;
+  if (X.err.length) h += `<ul class="err note" style="margin-top:8px">${X.err.map(e => `<li>${esc(e)}</li>`).join('')}</ul>`;
+  else h += `<p class="note" style="margin-top:8px">Hélice: masa ${X.m + 1} (${esc(M.names[X.m])}), i = ${fmtG(X.rp)} · n nominal ${fmt(X.nNomP, 1)} rpm · n a punto fijo ${fmt(X.nBolP, 1)} rpm${num(I.nBol) > 0 ? '' : ` (Tab 7: ${I.pType === 'FP' && X.drv === 'diesel' ? '0,85·n nominal, FP con motor diésel' : 'n nominal'})`}.
+    D ${X.D <= 1.8 * X.H ? '≤' : '>'} D_limit = 1,8·Hice = ${fmt(1.8 * X.H, 2)} m → <b>Qmax = ${fmtG(X.qBol)} kN·m</b> a punto fijo (${fmtG(X.qNom)} kN·m a la n nominal).
+    Fresado de NQ = 2·Hice = ${fmtG(X.NQ)} vueltas (${fmtG(X.NQ * X.z)} impactos), con rampas lineales de una vuelta al principio y al final.
+    P0,7: el paso a 0,7R en tiro a punto fijo; si no se conoce, 0,7·P0,7 nominal en hélices CP.</p>`;
+  h += `</section>`;
+  if (X.err.length) return h;
+  // puntos de cálculo
+  const pts = icePoints(X);
+  h += `<section class="panel"><h2>Puntos de cálculo</h2>
+  <p class="note">MCR, tiro a punto fijo (hélices FP) y las velocidades de resonancia del orden de pala (Z·n hélice = f del modo) entre la mínima y el 105 % de la nominal. El par medio es el del motor (y el de la hélice, en equilibrio) en % del par nominal; por defecto, el de la ley de carga.</p>
+  <div class="scroll" style="margin-top:6px"><table class="data edit"><thead><tr><th>Calcular</th><th class="l">Punto</th><th>n motor<span class="u">rpm</span></th><th>n hélice<span class="u">rpm</span></th><th>Par medio<span class="u">% nominal</span></th><th>Qmax<span class="u">kN·m</span></th><th></th></tr></thead><tbody>
+  ${pts.map(p => `<tr><td style="text-align:center"><input type="checkbox" data-iceskip="${p.key}" ${p.on ? 'checked' : ''} aria-label="Calcular ${esc(p.lab)}"></td>
+    <td class="l txt">${p.manual ? `<input type="text" class="name" data-icex="${p.ix}" data-k="lab" value="${esc(S.ice.extra[p.ix].lab || '')}" placeholder="Punto manual" aria-label="Nombre del punto">` : esc(p.lab)}</td>
+    <td>${p.manual ? `<input type="text" inputmode="decimal" data-icex="${p.ix}" data-k="n" value="${esc(S.ice.extra[p.ix].n || '')}" style="width:6em" aria-label="Velocidad del motor">` : fmt(p.n, 1)}</td><td>${p.n > 0 ? fmt(p.n * X.rp, 1) : '—'}</td>
+    <td>${p.manual ? `<input type="text" inputmode="decimal" data-icex="${p.ix}" data-k="tq" value="${esc(S.ice.extra[p.ix].tq || '')}" placeholder="${p.n > 0 ? fmt(lawF(p.n) * 100, 1) : ''}" style="width:5em">` : `<input type="text" inputmode="decimal" data-icetq="${p.key}" value="${esc((I.tq || {})[p.key] ?? '')}" placeholder="${fmt(p.tq, 1)}" style="width:5em" aria-label="Par medio en ${esc(p.lab)}">`}</td>
+    <td>${p.n > 0 ? fmtG(I.qMode === 'speed' ? X.qmax(p.n * X.rp) : X.qBol) : '—'}</td><td>${p.manual ? `<button type="button" class="rowbtn" data-icexdel="${p.ix}" aria-label="Quitar el punto">×</button>` : ''}</td></tr>`).join('')}
+  </tbody></table></div>
+  <div class="row edit" style="margin-top:8px"><button type="button" id="iceAddPt">Añadir punto</button>
+    ${hasCoupling() ? `<label class="field" for="ice-var">Acoplamientos<select id="ice-var" data-ice="var">${varList().map(v => `<option value="${v.key}" ${iceVar().key === v.key ? 'selected' : ''}>${varLabel(v)}</option>`).join('')}</select></label>` : ''}
+    ${sel('harm', 'Excitaciones armónicas del modelo', [['1','Incluidas (motor, motor eléctrico, hélice…)'],['0','No: solo el hielo y el par medio']])}
+    ${inp('nPh', 'Fases motor–hielo a probar', '5em')}${inp('after', 'Vueltas calculadas tras el fresado', '5em')}</div></section>`;
+  // conexiones y límites
+  const cs = iceConns(X);
+  h += `<section class="panel"><h2>Conexiones y límites</h2>
+  <p class="note">Marca las conexiones en las que quieres el par. El límite es el par máximo admisible en el transitorio, en el eje de la conexión: para un VULKAN, su par máximo (T_Kmax) del catálogo o de la hoja de datos; para un Geislinger Gesilco (BF, CI, CS), 2,5·T_KN (par de choque transitorio admisible del catálogo); para un eje, el que corresponda a su cálculo. La estimación sin resonancia es la de [1.4.4] c): Q_peak = Q_emax + Qmax·I_e/I_t, con I_e la inercia del lado del motor.</p>
+  <div class="scroll" style="margin-top:6px"><table class="data edit"><thead><tr><th>Comprobar</th><th class="l">Conexión</th><th class="l">Límite</th><th>Valor<span class="u">kN·m</span></th><th>Límite<span class="u">kN·m</span></th><th>Q_n<span class="u">kN·m</span></th><th title="[1.4.4] c), para líneas sin resonancia del orden de pala">Q_peak sin resonancia<span class="u">kN·m</span></th></tr></thead><tbody>
+  ${M.conns.map((cn, c) => { const f = iceConnInfo(X, c), l = (I.lim || {})[c] || {}, lm = iceLim(c), qe = f.t0 * (I.pType === 'FP' && X.drv === 'diesel' ? 0.75 : 1), qp = f.path ? qe + X.qBol * X.rp / M.r[cn.a] * f.Ie / f.It : NaN, cp = S.comps.find(k => k.kind === 'coup' && String(k.conn) === String(cn.a));
+    return `<tr><td style="text-align:center"><input type="checkbox" data-icec="${c}" ${cs.includes(c) ? 'checked' : ''} aria-label="Comprobar ${cn.a + 1}→${cn.b + 1}"></td><td class="l txt">${cn.a + 1}→${cn.b + 1} ${esc(M.names[cn.a])} → ${esc(M.names[cn.b])}${cp ? ` <span class="dim">(${esc(cp.name || '')}${num(cp.tkn) > 0 ? ', T_KN ' + fmtN(cp.tkn) : ''})</span>` : ''}</td>
+      <td class="l"><select data-icel="${c}" aria-label="Tipo de límite"><option value="">—</option><option value="man" ${l.t === 'man' ? 'selected' : ''}>Par máximo (kN·m)</option><option value="gs" ${l.t === 'gs' ? 'selected' : ''}>Geislinger Gesilco: T_KN → ${fmt(2.5, 1)}·T_KN</option></select></td>
+      <td><input type="text" inputmode="decimal" data-icelv="${c}" value="${esc(l.v || '')}" placeholder="${l.t === 'gs' ? 'T_KN' : ''}" style="width:6em" ${l.t ? '' : 'disabled'} aria-label="Valor del límite"></td><td>${lm ? fmtG(lm.v) : '—'}</td><td>${f.path ? fmtG(f.t0) : '—'}</td><td>${fmtG(qp)}</td></tr>`; }).join('')}
+  </tbody></table></div>
+  <div class="row" style="margin-top:10px"><button type="button" id="iceGo" class="primary">Calcular</button><span class="note" id="iceMsg"></span></div></section>`;
+  return h;
+}
+function iceResHTML(){
+  const r = R.ice; if (!r) return `<section class="panel"><h2>Resultados</h2><p class="note">Pulsa «Calcular». El cálculo se borra al cambiar el modelo o los datos del hielo.</p></section>`;
+  if (r.err) return `<section class="panel"><h2>Resultados</h2><p class="err note">${esc(r.err)}</p></section>`;
+  const M = r.V.M, sel = UI.iceSel || {};
+  let h = `<section class="panel"><h2>Resultados · par máximo en cada conexión</h2>
+  <p class="note">Par total en el eje de cada conexión: par medio + respuesta estacionaria de las excitaciones armónicas + transitorio del hielo, con la fase motor–hielo más desfavorable de ${r.nPh} probadas${r.harm ? '' : ' (sin excitaciones armónicas)'}. Q_peak es el mayor valor absoluto. Pulsa una fila para ver sus gráficas.</p>
+  <div class="scroll" style="margin-top:6px"><table class="data"><thead><tr><th class="l">Punto</th><th>n motor<span class="u">rpm</span></th><th class="l">Conexión</th><th class="l">Caso peor</th><th>Par medio<span class="u">kN·m</span></th><th>T máx<span class="u">kN·m</span></th><th>T mín<span class="u">kN·m</span></th><th>Q_peak<span class="u">kN·m</span></th><th>Límite<span class="u">kN·m</span></th><th>Uso</th><th class="l">Estado</th></tr></thead><tbody>`;
+  r.runs.forEach((run, pi) => r.info.forEach((f, ci) => {
+    let w = 0; run.cases.forEach((cs, k) => { if (cs.conns[ci].pk > run.cases[w].conns[ci].pk) w = k; });
+    const o = run.cases[w].conns[ci], lm = iceLim(f.c), u = lm ? o.pk / lm.v : NaN, on = sel.p === pi && sel.c === ci;
+    h += `<tr class="click ${on ? 'sel' : ''}" data-icesel="${pi}|${ci}" tabindex="0"><td class="l txt">${esc(run.pt.lab)}</td><td>${fmt(run.pt.n, 1)}</td><td class="l txt">${f.cn.a + 1}→${f.cn.b + 1} ${esc(M.names[f.cn.a])}</td><td class="l txt">${w + 1}</td><td>${fmtG(o.tm)}</td><td>${fmtG(o.mx)}</td><td>${fmtG(o.mn)}</td><td><b>${fmtG(o.pk)}</b></td><td>${lm ? fmtG(lm.v) : '—'}</td><td>${isFinite(u) ? fmt(u * 100, 0) + ' %' : '—'}</td><td class="l txt"><span class="chip ${!lm ? '' : u <= 1 ? 'ok' : 'bad'}">${!lm ? 'Sin límite' : u <= 1 ? 'Cumple' : 'Supera el límite'}</span></td></tr>`;
+  }));
+  h += `</tbody></table></div></section>`;
+  const pi = Math.min(sel.p ?? 0, r.runs.length - 1), ci = Math.min(sel.c ?? 0, r.info.length - 1), run = r.runs[pi], f = r.info[ci];
+  h += `<section class="panel"><h2>Par en ${f.cn.a + 1}→${f.cn.b + 1} ${esc(M.names[f.cn.a])} · ${esc(run.pt.lab)} (${fmt(run.pt.n, 1)} rpm; hélice ${fmt(run.np, 1)} rpm)</h2>
+  <p class="note">Qmax = ${fmtG(run.qm)} kN·m. Tiempo desde el primer impacto. Paso de integración ${fmtG(run.dt * 1e3)} ms. En gris, el par del hielo en la hélice, reducido al eje de la conexión. Qmax es el de un impacto de pala; con varias palas en contacto el par total puede superarlo.</p>
+  <div class="mgrid" style="--cols:2;margin-top:8px">${run.cases.map((cs, k) => `<div class="mcell" id="iceCh${k}"></div>`).join('')}</div></section>`;
+  return h;
+}
+// Gráfica del par en una conexión para un punto y un caso (en = textos en inglés para el informe Vulkan)
+function iceCfg(r, pi, ci, k, h, en = false, short = false){
+  const run = r.runs[pi], f = r.info[ci], cs = run.cases[k], o = cs.conns[ci], lm = iceLim(f.c);
+  const sc = r.X.rp / r.V.M.r[f.cn.a], ice = cs.ice.map(p => [p[0], p[1] * sc]);   // par del hielo reducido al eje de la conexión
+  const ys = [...o.ser.map(p => p[1]), ...ice.map(p => p[1]), 0]; if (lm) ys.push(lm.v, o.mn < 0 ? -lm.v : 0);
+  let y0 = Math.min(...ys), y1 = Math.max(...ys); const pad = (y1 - y0) * 0.06 || 1; y0 -= pad; y1 += pad;
+  const hl = [{y:o.tm, c:'c8', dash:'2 3', label:en ? 'Mean torque' : 'Par medio'}];
+  if (lm){ hl.push({y:lm.v, c:'c2', dash:'5 3', label:en ? 'Limit' : 'Límite'}); if (y0 < -lm.v) hl.push({y:-lm.v, c:'c2', dash:'5 3', label:en ? '−Limit' : '−Límite'}); }
+  const red = Math.abs(sc - 1) > 1e-9;
+  return {x0:o.ser[0][0], x1:o.ser[o.ser.length - 1][0], y0, y1, h, title:en ? '' : short ? `Caso ${k + 1} · Q_peak ${fmtG(o.pk)} kN·m` : `${r.cases[k]} · Q_peak ${fmtG(o.pk)} kN·m`, xl:en ? 'Time [s]' : 'Tiempo (s)', yl:en ? 'Torque [kNm]' : 'Par (kN·m)', legend:true,
+    series:[{name:en ? (red ? 'Ice torque (reduced)' : 'Ice torque') : (red ? 'Par del hielo (reducido a este eje)' : 'Par del hielo en la hélice'), c:'c8', w:1, pts:ice}, {name:en ? 'Response' : `Par ${f.cn.a + 1}→${f.cn.b + 1}`, c:'c1', w:1.4, pts:o.ser}], hlines:hl,
+    tipX: x => `t = ${fmt(x, 3)} s`, aria:`${en ? 'Torque' : 'Par en la conexión'}, ${r.cases[k]}`};
+}
+function iceCharts(){
+  const r = R.ice; if (!r || r.err) return;
+  const sel = UI.iceSel || {}, pi = Math.min(sel.p ?? 0, r.runs.length - 1), ci = Math.min(sel.c ?? 0, r.info.length - 1);
+  r.runs[pi].cases.forEach((cs, k) => { const host = $('#iceCh' + k); if (host) chart(host, iceCfg(r, pi, ci, k, 250)); });
+}
+// Para el informe: resultados de cada conexión en todos los puntos y el punto más desfavorable
+function iceRows(r){
+  const out = [];
+  r.runs.forEach((run, pi) => r.info.forEach((f, ci) => {
+    let w = 0; run.cases.forEach((cs, k) => { if (cs.conns[ci].pk > run.cases[w].conns[ci].pk) w = k; });
+    const o = run.cases[w].conns[ci], lm = iceLim(f.c);
+    out.push({pi, ci, run, f, w, o, lm, u:lm ? o.pk / lm.v : NaN});
+  }));
+  return out;
+}
+function iceWorst(r, ci){ const L = iceRows(r).filter(x => x.ci === ci); return L.reduce((a, b) => (isFinite(b.u) ? b.u : b.o.pk / 1e9) > (isFinite(a.u) ? a.u : a.o.pk / 1e9) ? b : a, L[0]); }
+function iceForReport(){
+  if (!S.ice || !S.ice.on || !R || !R.E || R.E.err.length) return null;
+  try { if (iceCtx().err.length) return {err:iceCtx().err.join(' ')}; R.ice = iceRun(); return R.ice; } catch (e){ return {err:e.message || String(e)}; }
+}
+function renderHielo(){
+  const host = $('#tab-hielo');
+  if (!R || R.errors.length){ host.innerHTML = errPanel(); return; }
+  if (!R.E || R.E.err.length){ host.innerHTML = `<section class="panel"><h2>Faltan datos</h2><p class="note">Completa la velocidad nominal, el rango de velocidades y la potencia en Excitación.</p></section>`; return; }
+  const tog = `<section class="panel"><div class="row" style="align-items:center"><label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="iceOn" ${S.ice.on ? 'checked' : ''}> Habilitar el cálculo en hielo</label><span class="note">${S.ice.on ? 'Habilitado: se incluye en el informe (se recalcula al generarlo).' : 'Deshabilitado (por defecto): ni se calcula ni aparece en el informe. Los datos que escribas se conservan.'}</span></div></section>`;
+  if (!S.ice.on){ host.innerHTML = tog; return; }
+  host.innerHTML = tog + iceHTML() + (iceCtx().err.length ? '' : iceResHTML());
+  iceCharts();
+}
+function iceInvalidate(){ if (R) R.ice = null; persist(); keepFocus(renderHielo); }
+$('#tab-hielo').addEventListener('change', e => {
+  const t = e.target, I = S.ice;
+  if (t.id === 'iceOn'){ I.on = t.checked; if (R) R.ice = null; persist(); renderTabs(); renderHielo(); return; }
+  if (t.dataset.ice){ I[t.dataset.ice] = t.value; }
+  else if (t.dataset.iceskip){ const k = t.dataset.iceskip; I.skip = (I.skip || []).filter(x => x !== k); if (!t.checked) I.skip.push(k); }
+  else if (t.dataset.icetq){ I.tq = Object.assign({}, I.tq); if (String(t.value).trim() === '') delete I.tq[t.dataset.icetq]; else I.tq[t.dataset.icetq] = t.value; }
+  else if (t.dataset.icex !== undefined){ const x = I.extra[+t.dataset.icex]; if (x) x[t.dataset.k] = t.value; }
+  else if (t.dataset.icec !== undefined){ const X = iceCtx(); let L = iceConns(X).slice(); const c = +t.dataset.icec; L = L.filter(x => x !== c); if (t.checked) L.push(c); I.conns = L.sort((a, b) => a - b); }
+  else if (t.dataset.icel !== undefined){ I.lim = Object.assign({}, I.lim); I.lim[t.dataset.icel] = Object.assign({}, I.lim[t.dataset.icel], {t:t.value}); }
+  else if (t.dataset.icelv !== undefined){ I.lim = Object.assign({}, I.lim); I.lim[t.dataset.icelv] = Object.assign({}, I.lim[t.dataset.icelv], {v:t.value}); persist(); keepFocus(renderHielo); return; }   // el límite no cambia el cálculo
+  else return;
+  iceInvalidate();
+});
+$('#tab-hielo').addEventListener('click', e => {
+  const t = e.target;
+  if (t.id === 'iceAddPt'){ S.ice.extra.push({n:'', lab:'', tq:''}); iceInvalidate(); return; }
+  if (t.dataset.icexdel !== undefined){ S.ice.extra.splice(+t.dataset.icexdel, 1); iceInvalidate(); return; }
+  if (t.id === 'iceGo'){
+    $('#iceMsg').textContent = 'Calculando…'; t.disabled = true;
+    setTimeout(() => {
+      const t0 = performance.now();
+      try { R.ice = iceRun(); UI.iceSel = {p:0, c:0}; } catch (er){ R.ice = {err:er.message || String(er)}; }
+      renderHielo(); const m = $('#iceMsg'); if (m && R.ice && !R.ice.err) m.textContent = `Calculado en ${fmt((performance.now() - t0) / 1000, 1)} s.`;
+    }, 30);
+    return;
+  }
+  if (t.closest('input,select,button')) return;
+  const tr = t.closest('[data-icesel]'); if (!tr) return;
+  const [p, c] = tr.dataset.icesel.split('|').map(Number); UI.iceSel = {p, c}; persistUI(); renderHielo();
+});
+
+$('#btnUndo').addEventListener('click', () => doUndo());
+$('#btnRedo').addEventListener('click', () => doRedo());
+$('#btnPrefs').addEventListener('click', () => prefDlg());
+document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => runTool(b.dataset.tool)));
+document.querySelector('.menu[data-menu="edit"] .mtop').addEventListener('click', editMenuState);
+document.querySelector('.menu[data-menu="edit"]').addEventListener('mouseenter', editMenuState);
 function renderActive(){
-  ({sistema:renderSistema, excitacion:renderExc, modos:renderModos, campbell:renderCampbell, respuesta:renderRespuesta, informe:renderInforme, ayuda:renderAyuda})[UI.tab]();
+  ({sistema:renderSistema, excitacion:renderExc, modos:renderModos, campbell:renderCampbell, respuesta:renderRespuesta, hielo:renderHielo, informe:renderInforme, ayuda:renderAyuda})[UI.tab]();
 }
 function renderAyuda(){
   const host = $('#tab-ayuda');
@@ -2102,7 +2652,7 @@ function renderSistema(){
 }
 /* asistente de ángulos de encendido */
 const cycDeg = () => S.eng.driver === 'diesel2' ? 360 : 720;
-const fmtAng = v => String(Math.round(v * 1000) / 1000).replace('.', ',');
+const fmtAng = v => String(Math.round(v * 1000) / 1000).replace('.', DECC());
 function fwHTML(){
   const e = S.eng, V = e.layout === 'V', mode = V ? e.fwMode : 'order', cyc = cycDeg();
   const sel = (k, opts) => `<select id="fw-${k}" data-fw="${k}">${opts.map(([v, t]) => `<option value="${v}" ${e[k] === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
@@ -2437,7 +2987,7 @@ const MATN = {R:'Caucho natural', S:'Silicona', O:'Otro'};
 const vkList = ser => VK_DB.filter(e => VK_SER[e[0]] === ser);
 const vkFind = (ser, t) => VK_DB.find(e => VK_SER[e[0]] === ser && e[1] === t);
 const vkObj = e => e && {ser:VK_SER[e[0]], t:e[1], m:e[2], tkn:e[3], tkw:e[4], pkv:e[5], psi:e[6], ct:e[7], sf:e[8] || null, vk:e[9] || null};
-const fmtN = v => String(+(+v).toPrecision(8)).replace('.', ',');
+const fmtN = v => String(+(+v).toPrecision(8)).replace('.', DECC());
 function coupConns(){
   const names = S.rows.map((x, i) => (x.name || '').trim() || ('Masa ' + (i + 1)));
   return S.rows.map((r, i) => [i, targetOf(i)]).filter(([i, t]) => t >= 0).map(([i, t]) => [String(i), `${i + 1}→${t + 1} · ${names[i]} → ${names[t]}`]);
@@ -3439,7 +3989,7 @@ $('#tab-respuesta').addEventListener('click', e => {
     const cols = [], data = [];
     R._csv.forEach(([lab, d]) => d.series.forEach(se => { cols.push(`${lab} · ${se.name} [${d.unit}]`); data.push(se.pts); }));
     const lines = ['rpm;' + cols.join(';')];
-    R.speeds.forEach((n, s) => lines.push([n.toFixed(2).replace('.', ','), ...data.map(p => isFinite(p[s]?.[1]) ? p[s][1].toFixed(6).replace('.', ',') : '')].join(';')));
+    R.speeds.forEach((n, s) => lines.push([n.toFixed(2).replace('.', DECC()), ...data.map(p => isFinite(p[s]?.[1]) ? p[s][1].toFixed(6).replace('.', DECC()) : '')].join(';')));
     const nm = compName(UI.comp).replace(/[^\wáéíóúñ ·-]/gi, '').slice(0, 60);
     saveFile(`${(S.project || 'torsional').slice(0, 40).replace(/[^\wáéíóúñ -]/gi, '')} - ${nm}.csv`.replace(/\s+/g, ' '), '﻿' + lines.join('\n'));
   }
@@ -3447,7 +3997,7 @@ $('#tab-respuesta').addEventListener('click', e => {
 $('#tab-respuesta').addEventListener('keydown', e => { const tr = e.target.closest('[data-sum]'); if (tr && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); pickSum(tr.dataset.sum); } });
 
 /* ---------- Pestaña Informe ---------- */
-const SECS = [['sistema','Datos del sistema (masas y conexiones)'],['esquema','Esquema del sistema'],['excitacion','Excitación'],['frecuencias','Tabla de frecuencias naturales'],['formas','Formas modales'],['campbell','Diagrama de Campbell'],['criticas','Velocidades críticas en rango'],['resumen','Resumen de comprobaciones'],['curvas','Curvas de respuesta de los componentes'],['metodo','Método de cálculo'],['conclusiones','Conclusiones']];
+const SECS = [['sistema','Datos del sistema (masas y conexiones)'],['esquema','Esquema del sistema'],['excitacion','Excitación'],['frecuencias','Tabla de frecuencias naturales'],['formas','Formas modales'],['campbell','Diagrama de Campbell'],['criticas','Velocidades críticas en rango'],['resumen','Resumen de comprobaciones'],['curvas','Curvas de respuesta de los componentes'],['hielo','Cálculo en hielo (si está habilitado)'],['metodo','Método de cálculo'],['conclusiones','Conclusiones']];
 let TPL = null; // plantilla Word cargada: {name, files: Map}
 function repComps(){ return S.report.comps || R.summary.filter(x => x.checks.length && anyOut(x.a)).map(x => 'c' + x.c).concat(elecList().map(e => 'm' + e.i)); }
 function parseModes(spec, n){
@@ -3647,6 +4197,24 @@ async function buildReport(opts = {}){
       for (const mag of compMags(key)){
         const d = compData(key, mag, conds, 'top');
         await IMG(`${MAG[mag][0]} · ${compName(key)}.${d.limNote ? ' ' + d.limNote : ''}`, compCfg(d, Math.round(7.5 * PX_CM)), 900, 17);
+      }
+    }
+  }
+  if (sec.hielo !== false && S.ice && S.ice.on){
+    const r = iceForReport();
+    H1('Cálculo en hielo');
+    if (!r || r.err) B.push({t:'p', text:'No se ha podido calcular: ' + ((r && r.err) || 'faltan datos') + '.'});
+    else {
+      const X = r.X, I = S.ice;
+      B.push({t:'p', text:`Respuesta transitoria al fresado de un bloque de hielo por la hélice según BV NR467 Pt F, Ch 8, Sec 3 [1.4.4] (requisitos fino-suecos), en el dominio del tiempo. Cada impacto de pala es un semiseno Q(φ) = Cq·Qmax·sin(φ·180/αi) (Tab 8, casos 1 a 4); se suman las ${X.z} palas desfasadas 360/Z durante NQ = 2·Hice = ${fmtG(X.NQ)} vueltas, con rampas lineales de una vuelta. El par en cada conexión es la suma del par medio, la respuesta estacionaria de las excitaciones armónicas del modelo${r.harm ? ` (con la fase motor–hielo más desfavorable de ${r.nPh})` : ' (no incluidas)'} y el transitorio del hielo (integración de Newmark; ψ como amortiguamiento viscoso equivalente en la frecuencia del modo en que trabaja cada conexión). Velocidad constante durante el fresado.${hasCoupling() ? ' Acoplamientos con ' + varLabel(r.V) + '.' : ''}`});
+      T('Datos de la hélice y del hielo.', ['Parámetro', 'Valor'], [['Clase de hielo', `ICE CLASS ${(ICE_CLS[I.cls] || ICE_CLS.IA)[0]}, Hice = ${fmtG(X.H)} m`], ['Hélice', `${I.pType === 'FP' ? 'Paso fijo' : 'Paso controlable'}, ${X.duct ? 'en tobera' : 'abierta'}, Z = ${X.z}, masa ${X.m + 1} (${M.names[X.m]})`],
+        ['D / d / P0,7', `${fmtG(X.D)} / ${fmtG(X.d)} / ${fmtG(X.P)} m`], ['n hélice nominal / a punto fijo', `${fmt(X.nNomP, 1)} / ${fmt(X.nBolP, 1)} rpm`], ['Qmax', `${fmtG(X.qBol)} kN·m${I.qMode === 'speed' ? ' a punto fijo (en cada punto, con su velocidad)' : ' (constante, a punto fijo)'}`]], ['l','l']);
+      T('Par máximo en cada conexión (caso más desfavorable de los cuatro en cada punto).', ['Punto', 'n (rpm)', 'Conexión', 'Caso', 'Par medio (kN·m)', 'T máx. (kN·m)', 'T mín. (kN·m)', 'Q_peak (kN·m)', 'Límite (kN·m)', 'Estado'],
+        iceRows(r).map(x => [x.run.pt.lab, fmt(x.run.pt.n, 1), `${x.f.cn.a + 1}→${x.f.cn.b + 1} ${M.names[x.f.cn.a]}`, String(x.w + 1), fmtG(x.o.tm), fmtG(x.o.mx), fmtG(x.o.mn), fmtG(x.o.pk), x.lm ? x.lm.txt : '—', !x.lm ? 'Sin límite' : x.u <= 1 ? `Cumple (${fmt(x.u * 100, 0)} %)` : `No cumple (${fmt(x.u * 100, 0)} %)`]), ['l','r','l','r','r','r','r','r','r','l']);
+      for (let ci = 0; ci < r.info.length; ci++){
+        const w = iceWorst(r, ci), items = [];
+        for (let k = 0; k < 4; k++) items.push(await cfgToPng(iceCfg(r, w.pi, ci, k, Math.round(5.6 * PX_CM), false, true), Math.round(8.3 * PX_CM), 3));
+        B.push({t:'imgs', cap:`Figura ${++nf}. Par en ${w.f.cn.a + 1}→${w.f.cn.b + 1} ${M.names[w.f.cn.a]} en el punto más desfavorable (${w.run.pt.lab}, ${fmt(w.run.pt.n, 1)} rpm): casos 1 a 4. En gris, el par del hielo reducido al eje de la conexión.`, items, wcm:8.3});
       }
     }
   }
@@ -3960,6 +4528,30 @@ async function buildReportVK0(){
       const ck = keys.filter(k => k[0] === 'c'), umax = ck.map(k => Math.max(...sums.map(sm => sm[+k.slice(1)].util ?? -1)));
       B.push({t:'dtable', head:['Element', 'Magnitude', ...L.map(c => `Max. @ rpm (${caseLabEN(c)})`), 'Limit'], rows, w:[3, 2.2, ...L.map(() => 1.8), 1.6], cap:{k:'Table', n:`${h1}.${h2}.${++ntab}`, text:`Maximum values in ${fl}`}});
       if (umax.some(u => u >= 0)) P(`Maximum utilisation of the checked elements: ${ck.map((k, i) => umax[i] >= 0 ? `${compLabEN(k)} ${fmt(umax[i] * 100, 0)}%` : '').filter(Boolean).join('; ')}.`);
+    }
+  }
+  // hielo (solo si está habilitado)
+  if (S.ice && S.ice.on){
+    const r = iceForReport();
+    H1('ICE CLASS TORSIONAL ANALYSIS');
+    if (!r || r.err) P('The ice class calculation could not be performed: ' + ((r && r.err) || 'missing data') + '.');
+    else {
+      const X = r.X, I = S.ice, cn = c => `${c.a + 1}→${c.b + 1} ${M.names[c.a]}`;
+      P(`The transient torsional response to a propeller milling an ice block has been calculated in the time domain according to BV NR467 Part F, Ch 8, Sec 3 [1.4.4] (Finnish-Swedish ice class rules). Each blade impact is a half sine Q(φ) = Cq·Qmax·sin(φ·180/αi) with the parameters of Table 8 (cases 1 to 4); the ${X.z} blades are summed with a phase shift of 360/Z during NQ = 2·Hice = ${fmtG(X.NQ)} propeller revolutions, with linear ramps of one revolution at the beginning and at the end.`);
+      P(`The torque at each element is the sum of the mean torque, the steady-state response to the harmonic excitations of the model${r.harm ? ` (least favourable phase between engine and ice of ${r.nPh} calculated)` : ' (not included)'} and the ice transient (Newmark integration; relative damping ψ as equivalent viscous damping at the frequency of the mode in which each element works). The shaft speed is assumed constant during the milling sequence.`);
+      B.push({t:'dtable', head:['Parameter', 'Value'], w:[3, 5], rows:[['Ice class', `ICE CLASS ${(ICE_CLS[I.cls] || ICE_CLS.IA)[0]}, Hice = ${fmtG(X.H)} m`], ['Propeller', `${I.pType === 'FP' ? 'Fixed pitch' : 'Controllable pitch'}, ${X.duct ? 'ducted' : 'open'}, Z = ${X.z}, mass ${X.m + 1}`],
+        ['D / d / P0.7', `${fmtG(X.D)} / ${fmtG(X.d)} / ${fmtG(X.P)} m`], ['Propeller speed (nominal / bollard)', `${fmt(X.nNomP, 1)} / ${fmt(X.nBolP, 1)} rpm`], ['Qmax', `${fmtG(X.qBol)} kNm`]], cap:{k:'Table', n:TN(), text:'Ice class calculation data'}});
+      const ptEN = p => p.key === 'mcr' ? 'MCR' : p.key === 'bol' ? 'Bollard' : p.res ? `Blade order resonance (${p.lab.replace(/.*modo (\d+).*/, 'mode $1')})` : (p.lab || 'Point');
+      B.push({t:'dtable', head:['Point', 'Speed [rpm]', 'Element', 'Case', 'Mean [kNm]', 'Max. [kNm]', 'Min. [kNm]', 'Qpeak [kNm]', 'Limit [kNm]'], w:[2.6, 1.2, 3, 0.8, 1.2, 1.2, 1.2, 1.3, 1.3],
+        rows:iceRows(r).map(x => [ptEN(x.run.pt), fmt(x.run.pt.n, 0), cn(x.f.cn), String(x.w + 1), fmtG(x.o.tm), fmtG(x.o.mx), fmtG(x.o.mn), fmtG(x.o.pk), x.lm ? fmtG(x.lm.v) : '—']), cap:{k:'Table', n:TN(), text:'Maximum torque in ice (least favourable case at each point)'}});
+      const lims = r.info.map((f, ci) => { const w = iceWorst(r, ci); return w.lm ? `${cn(f.cn)} ${fmt(w.u * 100, 0)}%` : ''; }).filter(Boolean);
+      if (lims.length) P(`Maximum utilisation in ice: ${lims.join('; ')}.`);
+      let nfig = 0;
+      for (let ci = 0; ci < r.info.length; ci++){
+        const w = iceWorst(r, ci), its = [];
+        for (let k = 0; k < 4; k++) its.push({img:await png(iceCfg(r, w.pi, ci, k, 300, true), 9.8, 6.5), lab:`Case ${k + 1}`});
+        B.push({t:'forced', comps:[{title:`Ice impact torque – ${cn(w.f.cn)} – ${ptEN(w.run.pt)} (${fmt(w.run.pt.n, 0)} rpm)`, items:its.slice(0, 2)}, {title:`Ice impact torque – ${cn(w.f.cn)} – ${ptEN(w.run.pt)} (${fmt(w.run.pt.n, 0)} rpm)`, items:its.slice(2)}], cap:{k:'Figure', n:`${h1}.${++nfig}`, text:`Ice impact response at the least favourable point (${cn(w.f.cn)})`}});
+      }
     }
   }
   // 6
@@ -4482,7 +5074,7 @@ $('#btnClear').addEventListener('click', e => {
 $('#project').addEventListener('input', e => { S.project = e.target.value; persist(); });
 let rzT;
 window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (['modos','campbell','respuesta'].includes(UI.tab)) renderActive(); }, 200); });
-function init(){ $('#project').value = S.project || ''; renderTabs(); compute(); renderActive(); }
+function init(keepUndo){ $('#project').value = S.project || ''; renderTabs(); compute(); renderActive(); if (!keepUndo) undoReset(); }
 S = loadState();
 init();
 </script>

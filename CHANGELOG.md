@@ -1,5 +1,15 @@
 # Cambios
 
+## 5.1 — 2026-12-15
+- Punto decimal por defecto en todo el programa. El separador de Editar → Preferencias se aplica también a las casillas (tabla de Holzer, excitación…), a las tablas y a los textos con números; al escribir se admite coma o punto.
+- Cálculo en hielo: casilla «Habilitar el cálculo en hielo» (deshabilitado por defecto; en el árbol aparece atenuado). Si está habilitado, se incluye en el informe propio (sección «Cálculo en hielo», también en la lista de secciones) y en el de la plantilla Vulkan («ICE CLASS TORSIONAL ANALYSIS»): datos, tabla de pares máximos con límites y gráficas de los cuatro casos en el punto más desfavorable de cada conexión.
+
+## 5.0 — 2026-12-15
+- Nuevo: «Cálculo en hielo» (árbol de secciones y menú Herramientas). Respuesta transitoria en el dominio del tiempo al fresado de un bloque de hielo según BV NR467 Pt F Ch 8 Sec 3 [1.4.4] (FSICR, ICE CLASS IA Super, IA, IB, IC): Qmax de la regla, casos 1–4 de la Tab 8, NQ = 2·Hice vueltas con rampas, puntos MCR, tiro a punto fijo y resonancias del orden de pala, par medio + excitaciones armónicas del modelo con la fase motor–hielo más desfavorable, límites por conexión (par máximo o Geislinger Gesilco 2,5·T_KN) y estimación sin resonancia de [1.4.4] c). Integración de Newmark comprobada con un integrador independiente (SciPy). No cambia ningún otro cálculo.
+- Menú Editar: Deshacer (Ctrl+Z) y Rehacer (Ctrl+Y), paso a paso, y Preferencias (aspecto claro u oscuro, tamaño de la interfaz, separador decimal de los resultados).
+- Menú Herramientas: catálogo de acoplamientos VULKAN (consulta), ángulos de encendido, rigidez del damper, calculadora de ejes (k, J, tensión) y conversión de unidades (GD², kgf·m·s², kgf·m/rad, cpm…), cálculo en hielo.
+- Ayuda: apartado 13, «Cálculo en hielo».
+
 ## 4.1 — 2026-12-15
 - Iconos con nombres nuevos (icons/tva-*.png, tva.svg) e «id» en el manifiesto, para que Edge y Chrome no sigan usando los iconos antiguos guardados en caché. Caché del sw.js v4.
 
